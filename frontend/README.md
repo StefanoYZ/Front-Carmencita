@@ -21,6 +21,23 @@ npm run dev
 
 Por defecto Vite levantara la aplicacion en `http://localhost:5173`.
 
+### Pantalla inicial del camioncito
+
+El HTML muestra el logo y el camión avanzando incluso antes de descargar/ejecutar
+React. `src/styles/loading-screen.css` se carga desde el HTML y comparte el diseño
+con `LoadingScreen.jsx`; React reemplaza automáticamente la pantalla inicial.
+La espera pública existente (750 ms + 300 ms de salida) no se amplió.
+
+Se respeta `prefers-reduced-motion`; sin JavaScript se muestra un aviso en lugar
+de una carga infinita.
+
+```bash
+npm run test:loading
+```
+
+Estas pruebas usan el build real en un preview aislado (puerto 4185), escritorio
+y móvil, sin backend, base de datos ni peticiones reales a proveedores.
+
 ## Variables de entorno
 
 Copia `.env.example` a `.env` y ajusta la URL del backend cuando FastAPI este disponible.

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:loading": "npm run build && playwright test --config playwright.loading.config.js"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

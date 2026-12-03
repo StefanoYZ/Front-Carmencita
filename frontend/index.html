@@ -5,9 +5,37 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Carmencita Smart System</title>
+    <link rel="stylesheet" href="/src/styles/loading-screen.css" />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- React replaces this startup screen on its first commit. It must not
+         depend on the application bundle to cover a slow initial download. -->
+    <div id="root">
+      <div class="public-loader" role="status" aria-live="polite" aria-label="Cargando Carmencita Express">
+        <div class="public-loader__content">
+          <img src="/src/assets/external/logo.png" alt="Carmencita Express Cargo" class="public-loader__logo" />
+          <div class="public-loader__route" aria-hidden="true">
+            <span class="public-loader__line"></span>
+            <svg class="public-loader__truck" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 17h4V5H2v12h3"></path>
+              <path d="M14 9h4l4 4v4h-3"></path>
+              <circle cx="7.5" cy="17.5" r="2.5"></circle>
+              <circle cx="17" cy="17.5" r="2.5"></circle>
+            </svg>
+            <svg class="public-loader__package" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7.5 4.27 9 5.15M21 8l-9 5-9-5M12 22V12"></path>
+              <path d="M21 12V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1"></path>
+              <path d="m16 16 2 2 4-4"></path>
+            </svg>
+          </div>
+          <p class="public-loader__text">Preparando tu ruta</p>
+        </div>
+      </div>
+    </div>
+    <noscript>
+      <style>.public-loader { display: none; }</style>
+      <p>Activa JavaScript en tu navegador para usar Carmencita Express.</p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

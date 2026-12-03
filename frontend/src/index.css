@@ -94,116 +94,6 @@ html {
   animation: public-action-breathe 2.6s ease-in-out infinite;
 }
 
-.public-loader {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: #f8f9fa;
-  opacity: 1;
-  visibility: visible;
-  transition:
-    opacity 300ms ease,
-    visibility 300ms ease;
-}
-
-.public-loader::before {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background:
-    linear-gradient(120deg, transparent 20%, rgba(163, 207, 132, 0.22) 50%, transparent 80%),
-    linear-gradient(180deg, #ffffff 0%, #e4ece2 100%);
-  background-size: 220% 100%, 100% 100%;
-  animation: public-loader-shine 1.7s ease-in-out infinite;
-}
-
-.public-loader--leaving {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.public-loader__content {
-  position: relative;
-  width: min(82vw, 360px);
-  text-align: center;
-}
-
-.public-loader__logo {
-  width: min(255px, 70vw);
-  height: auto;
-  margin: 0 auto 30px;
-  object-fit: contain;
-}
-
-.public-loader__route {
-  position: relative;
-  height: 48px;
-  margin: 0 auto;
-}
-
-.public-loader__line {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  left: 0;
-  height: 2px;
-  overflow: hidden;
-  background: rgba(60, 89, 64, 0.18);
-}
-
-.public-loader__line::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background: linear-gradient(90deg, transparent, #28a745, transparent);
-  transform: translateX(-100%);
-  animation: public-loader-line 1.1s ease-in-out infinite;
-}
-
-.public-loader__truck {
-  position: absolute;
-  top: 7px;
-  left: 0;
-  z-index: 1;
-  color: #28a745;
-  filter: drop-shadow(0 4px 8px rgba(40, 167, 69, 0.2));
-  animation: public-loader-truck 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-
-.public-loader__package {
-  position: absolute;
-  top: 11px;
-  right: 0;
-  color: #3c5940;
-}
-
-.public-loader__text {
-  margin-top: 12px;
-  color: #3c5940;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-@keyframes public-loader-shine {
-  0% { background-position: 180% 0, 0 0; }
-  100% { background-position: -60% 0, 0 0; }
-}
-
-@keyframes public-loader-line {
-  100% { transform: translateX(100%); }
-}
-
-@keyframes public-loader-truck {
-  0% { left: 0; transform: translateY(0); }
-  48% { transform: translateY(-2px); }
-  100% { left: calc(100% - 34px); transform: translateY(0); }
-}
-
 @keyframes public-hero-enter {
   from {
     opacity: 0;
@@ -252,10 +142,6 @@ html {
   }
 
   .public-reveal,
-  .public-loader,
-  .public-loader__truck,
-  .public-loader__line::after,
-  .public-loader::before,
   .public-hero-content,
   .public-hero-accent,
   .public-destination-marker,

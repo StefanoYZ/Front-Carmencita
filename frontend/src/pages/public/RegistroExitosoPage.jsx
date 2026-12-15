@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FileText, Printer } from 'lucide-react';
 import PaymentConfirmationStep from '../../components/public/PaymentConfirmationStep.jsx';
 import PackageBaseSelector from '../../components/common/PackageBaseSelector.jsx';
 import TrackingProgress from '../../components/public/TrackingProgress.jsx';
 import { getApiErrorMessage } from '../../services/apiClient.js';
 import { validatePackageBaseOrientation } from '../../utils/shipmentValidation.js';
-import { confirmarPreRegistro, getEtiquetaPdf } from '../../services/encomiendasService.js';
+import { confirmarPreRegistro, confirmarRegistroPublico, getDocumentoPublico, getEtiquetaPdf } from '../../services/encomiendasService.js';
 import { generarPdfBetaDesdeEncomienda } from '../../services/sunatService.js';
 import { iniciarLogBoleta, finalizarLogBoleta } from '../../services/measurementLogsService.js';
 import { formatShipmentCode } from '../../utils/formatShipmentCode.js';
@@ -27,6 +27,8 @@ export function RegistroExitosoContent({
   clearOnUnmount = false,
   onHome = null,
   autoPayOnline = false,
+  publicPortal = false,
+  onConfirmed,
 }) {
   const [currentResult, setCurrentResult] = useState(result);
   const [currentPayment, setCurrentPayment] = useState(payment);
@@ -48,6 +50,7 @@ export function RegistroExitosoContent({
   const estado = currentResult?.estado || 'PRE_REGISTRADA';
   const isPreRegistration = estado === 'PRE_REGISTRADA';
   const canPrintLabel = !isPreRegistration && Boolean(currentResult?.id);
+  const documentToken = currentPayment?.response?.document_token;
   const paymentLabel =
     currentPayment?.method === 'yape'
       ? 'Yape aprobado'
@@ -105,7 +108,9 @@ export function RegistroExitosoContent({
   const handlePrintLabel = () => openPdfForPrint({
     type: 'label',
     loadingText: 'Preparando etiqueta con QR',
-    getPdf: () => getEtiquetaPdf(currentResult.id),
+    getPdf: () => publicPortal
+      ? getDocumentoPublico(currentResult.id, 'etiqueta', documentToken)
+      : getEtiquetaPdf(currentResult.id),
   });
 
   const handlePrintReceipt = () => openPdfForPrint({
@@ -118,10 +123,9 @@ export function RegistroExitosoContent({
         canal: 'externo',
       }).catch(() => null);
 
-      const blob = await generarPdfBetaDesdeEncomienda({
-        encomienda_id: currentResult.id,
-        confirmar_pago: true,
-      });
+      const blob = publicPortal
+        ? await getDocumentoPublico(currentResult.id, 'boleta', documentToken)
+        : await generarPdfBetaDesdeEncomienda({ encomienda_id: currentResult.id, confirmar_pago: true });
 
       if (log?.id) {
         finalizarLogBoleta(log.id).catch(() => {});
@@ -137,7 +141,9 @@ export function RegistroExitosoContent({
       setPaymentLoading(true);
       setPaymentError('');
       setPaymentNotice('');
-      const confirmed = await confirmarPreRegistro(currentResult.id, baseOrientation || null);
+      const confirmed = publicPortal
+        ? await confirmarRegistroPublico(currentResult.id, baseOrientation, currentResult.registration_token, paymentResult?.document_token)
+        : await confirmarPreRegistro(currentResult.id, baseOrientation || null);
       const nextPayment = {
         method,
         status: 'approved',
@@ -151,6 +157,7 @@ export function RegistroExitosoContent({
         summary,
         payment: nextPayment,
       });
+      onConfirmed?.({ result: confirmed, summary, payment: nextPayment });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
       setPaymentError(
@@ -197,8 +204,10 @@ export function RegistroExitosoContent({
             paymentNotice={paymentNotice}
             allowedPaymentMethods={['yape', 'card']}
             encomiendaId={currentResult.id}
-            paymentDisabled={needsBase || Boolean(baseOrientationError)}
-            paymentDisabledMessage="Selecciona la cara/base del paquete (en Datos de la encomienda) para habilitar el pago."
+            paymentDisabled={needsBase || Boolean(baseOrientationError) || (publicPortal && !currentResult.registration_token)}
+            paymentDisabledMessage={publicPortal && !currentResult.registration_token
+              ? 'Esta sesión no permite pagar el pre-registro. Contacta con la agencia.'
+              : 'Selecciona la cara/base del paquete (en Datos de la encomienda) para habilitar el pago.'}
             extraSummaryNode={!isEnvelope ? (
               <section className="rounded-lg border border-[#A3CF84]/70 bg-white p-5 shadow-[0_14px_32px_rgba(33,37,41,0.07)]">
                 <div className="flex items-center gap-2">
@@ -305,12 +314,17 @@ export function RegistroExitosoContent({
             </div>
           )}
 
-          {canPrintLabel && (
+          {canPrintLabel && publicPortal && !documentToken && (
+            <p className="mt-6 rounded-lg bg-amber-50 p-4 text-amber-900" role="alert">
+              Esta sesión no tiene acceso a los documentos. Solicita la etiqueta y la boleta en la agencia con tu código de envío. No vuelvas a pagar.
+            </p>
+          )}
+          {canPrintLabel && (!publicPortal || documentToken) && (
             <div className="mt-6 rounded-lg border border-[#A3CF84]/70 bg-[#E4ECE2] p-5">
               <div>
                 <p className="text-sm font-black uppercase text-[#3C5940]">Documentos del envio</p>
                 <p className="mt-1 text-sm font-semibold leading-6 text-[#6C757D]">
-                  Imprime la etiqueta con QR para el paquete y la boleta electronica generada por Lycet.
+                  Imprime la etiqueta con QR para el paquete y la boleta del envío.
                 </p>
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -381,6 +395,7 @@ export function RegistroExitosoContent({
 
 function RegistroExitosoPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const stored = useMemo(() => readSessionJSON(PUBLIC_SUCCESS_STORAGE_KEY, null), []);
   const result = location.state?.result || stored?.result || null;
   const summary = location.state?.summary || stored?.summary || null;
@@ -393,6 +408,8 @@ function RegistroExitosoPage() {
       summary={summary}
       payment={payment}
       autoPayOnline={autoPay}
+      publicPortal
+      onConfirmed={(state) => navigate('/registro-exitoso', { replace: true, state })}
       clearOnUnmount
     />
   );

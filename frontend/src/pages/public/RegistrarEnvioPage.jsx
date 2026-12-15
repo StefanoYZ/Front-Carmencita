@@ -328,7 +328,9 @@ function RegistrarEnvioPage() {
       setApiError('');
       setPaymentNotice('');
       const payload = { ...buildPublicShipmentPayload(form), aviso_privacidad_aceptado: true, version_aviso_privacidad: privacyNotice.version };
-      const { data: result } = await apiClient.post('/encomiendas/registro-publico', payload);
+      const { data: result } = await apiClient.post('/encomiendas/registro-publico', payload, {
+        headers: { 'X-Document-Token': paymentResult?.document_token },
+      });
       writeSessionJSON(PUBLIC_SUCCESS_STORAGE_KEY, {
         result,
         summary: form,

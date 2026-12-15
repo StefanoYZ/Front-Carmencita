@@ -138,6 +138,7 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
         const d = response.datos_extraidos || {};
         const result = {
           id: d.encomienda_id,
+          registration_token: d.registration_token,
           codigo_encomienda: d.codigo_encomienda,
           estado: 'PRE_REGISTRADA',
         };

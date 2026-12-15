@@ -69,13 +69,17 @@ export function quoteEstimateFromForm(form) {
   const length = Number(form.largo_cm || form.largo || 0);
   const width = Number(form.ancho_cm || form.ancho || 0);
   const height = Number(form.alto_cm || form.alto || 0);
-  const volume = length * width * height;
-  const fragility = String(form.fragilidad || '').toUpperCase();
+  const envelope = isEnvelopeContent(form.tipo_contenido);
+  const volume = envelope ? 0 : length * width * height;
+  const fragility = envelope ? 'BAJA' : String(form.fragilidad || '').toUpperCase();
 
-  const baseRate = normalizeRoute(form.origen, form.destino) === 'TRUJILLO_ANGASMARCA' ? 10 : 12;
+  const route = normalizeRoute(form.origen, form.destino);
+  const baseRate = ['TRUJILLO_ANGASMARCA', 'ANGASMARCA_TRUJILLO'].includes(route) ? 10
+    : ['TRUJILLO_HUAMACHUCO', 'HUAMACHUCO_TRUJILLO'].includes(route) ? 8 : 12;
   const weightCost = weight * 2;
   const volumeCost = (volume / 1000000) * 20;
-  const fragilitySurcharge = fragility === 'ALTA' ? 10 : fragility === 'MEDIA' ? 5 : 0;
+  const fragile = /fr[aá]gil/i.test(form.tipo_contenido || '');
+  const fragilitySurcharge = fragility === 'ALTA' ? 10 : fragility === 'MEDIA' || fragile ? 5 : 0;
   const subtotal = roundMoney(baseRate + weightCost + volumeCost + fragilitySurcharge);
   const igv = roundMoney(subtotal * 0.18);
   const total = roundMoney(subtotal + igv);

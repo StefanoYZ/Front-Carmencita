@@ -3,10 +3,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import RegistroExitosoPage from './RegistroExitosoPage.jsx';
-import { confirmarPreRegistro, getEtiquetaPdf } from '../../services/encomiendasService.js';
+import { confirmarPreRegistro, getDocumentoPublico, getEtiquetaPdf } from '../../services/encomiendasService.js';
 import { generarPdfBetaDesdeEncomienda } from '../../services/sunatService.js';
 
 vi.mock('../../services/encomiendasService.js', () => ({
+  getDocumentoPublico: vi.fn(),
+  confirmarRegistroPublico: vi.fn(),
   getEtiquetaPdf: vi.fn(),
   confirmarPreRegistro: vi.fn(),
 }));
@@ -42,7 +44,7 @@ describe('RegistroExitosoPage', () => {
     });
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test-label');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-    getEtiquetaPdf.mockResolvedValue(new Blob(['%PDF'], { type: 'application/pdf' }));
+    getDocumentoPublico.mockResolvedValue(new Blob(['%PDF'], { type: 'application/pdf' }));
 
     render(
       <MemoryRouter
@@ -54,7 +56,7 @@ describe('RegistroExitosoPage', () => {
               codigo_encomienda: 'J000000010',
               estado: 'REGISTRADA',
             },
-            payment: { method: 'card', status: 'approved' },
+            payment: { method: 'yape', status: 'approved', response: { document_token: 'access' } },
           },
         }]}
       >
@@ -63,7 +65,8 @@ describe('RegistroExitosoPage', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /imprimir etiqueta con qr/i }));
-    await waitFor(() => expect(getEtiquetaPdf).toHaveBeenCalledWith(10));
+    await waitFor(() => expect(getDocumentoPublico).toHaveBeenCalledWith(10, 'etiqueta', 'access'));
+    expect(getEtiquetaPdf).not.toHaveBeenCalled();
     expect(replace).toHaveBeenCalledWith('blob:test-label');
     expect(close).not.toHaveBeenCalled();
   });
@@ -77,7 +80,7 @@ describe('RegistroExitosoPage', () => {
     });
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test-receipt');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-    generarPdfBetaDesdeEncomienda.mockResolvedValue(new Blob(['%PDF'], { type: 'application/pdf' }));
+    getDocumentoPublico.mockResolvedValue(new Blob(['%PDF'], { type: 'application/pdf' }));
 
     render(
       <MemoryRouter
@@ -89,7 +92,7 @@ describe('RegistroExitosoPage', () => {
               codigo_encomienda: 'J000000010',
               estado: 'REGISTRADA',
             },
-            payment: { method: 'card', status: 'approved' },
+            payment: { method: 'card', status: 'approved', response: { document_token: 'access' } },
           },
         }]}
       >
@@ -98,10 +101,8 @@ describe('RegistroExitosoPage', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /emitir e imprimir boleta/i }));
-    await waitFor(() => expect(generarPdfBetaDesdeEncomienda).toHaveBeenCalledWith({
-      encomienda_id: 10,
-      confirmar_pago: true,
-    }));
+    await waitFor(() => expect(getDocumentoPublico).toHaveBeenCalledWith(10, 'boleta', 'access'));
+    expect(generarPdfBetaDesdeEncomienda).not.toHaveBeenCalled();
     expect(replace).toHaveBeenCalledWith('blob:test-receipt');
   });
 
@@ -211,7 +212,7 @@ describe('RegistroExitosoPage', () => {
         initialEntries={[{
           pathname: '/pre-registro-exitoso',
           state: {
-            result: { id: 21, codigo_encomienda: 'D000000021', estado: 'PRE_REGISTRADA' },
+            result: { id: 21, codigo_encomienda: 'D000000021', estado: 'PRE_REGISTRADA', registration_token: 'owner' },
             summary,
             autoPay: true,
           },

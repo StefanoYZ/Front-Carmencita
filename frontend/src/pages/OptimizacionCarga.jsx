@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import PackingScene3D from '../components/optimization-poc/PackingScene3D.jsx';
 import MetricCard from '../components/optimization-poc/MetricCard.jsx';
+import CarbonMetrics from '../components/optimization-poc/CarbonMetrics.jsx';
 import { getApiErrorMessage } from '../services/apiClient.js';
 import { finalizarCargaServicio } from '../services/measurementLogsService.js';
 import { iniciarOrdenCarga, siguienteSimulado } from '../services/cargaLogsService.js';
@@ -547,6 +548,7 @@ export default function OptimizacionCarga() {
               <MetricCard icon={Truck} label="Peso total" value={`${simulation?.metrics?.total_weight_kg || 0} kg`} />
               <MetricCard icon={CheckCircle2} label="Violaciones" value={(simulation?.metrics?.overlap_violations || 0) + (simulation?.metrics?.boundary_violations || 0)} />
             </div>
+            {simulation && <CarbonMetrics estimate={simulation.metrics?.codecarbon} />}
           </section>
         </aside>
       </main>

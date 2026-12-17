@@ -12,7 +12,7 @@ export function getApiErrorMessage(error, fallback = 'No se pudo completar la op
   if (!error?.response) {
     const message = error?.message || '';
     if (error?.code === 'ECONNABORTED' || message.toLowerCase().includes('timeout')) {
-      return 'La simulacion excedio el tiempo de espera. Reduce la cantidad de paquetes o prueba un algoritmo mas ligero.';
+      return 'La solicitud tardó demasiado. Vuelve a intentarlo en un momento.';
     }
     if (message.toLowerCase().includes('cors')) {
       return 'Error CORS. Verifica la configuracion de origenes permitidos en FastAPI.';

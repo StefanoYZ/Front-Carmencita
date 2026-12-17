@@ -72,6 +72,11 @@ export default function AssistantMessageList({ messages, isThinking }) {
               }`}
             >
               <BotText text={msg.text} />
+              {msg.type === 'reclamos' && (
+                <a href="/reclamos" className="mt-2 block font-bold text-[#1f4d2f] underline">
+                  Abrir formulario de reclamos
+                </a>
+              )}
             </div>
           </motion.div>
         ))}

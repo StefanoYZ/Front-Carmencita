@@ -257,7 +257,7 @@ export default function PackingScene3D({
       </div>
       {!placements.length && (
         <div className="pointer-events-none absolute inset-x-0 bottom-4 mx-auto w-fit rounded-lg border border-[#A3CF84] bg-white/95 px-4 py-3 text-sm font-bold text-[#3C5940] shadow-soft">
-          Ejecuta Ordenar para cargar las coordenadas First Fit 3D.
+          Pulsa «Ordenar» para ver la distribución con Worst Fit.
         </div>
       )}
     </div>

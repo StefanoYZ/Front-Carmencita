@@ -119,6 +119,9 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
       if (
         response.accion_sugerida === 'preregistro_creado'
         || response.accion_sugerida === 'preregistro_cancelado'
+        || response.accion_sugerida === 'cotizacion_cancelada'
+        || response.accion_sugerida === 'recojo_cancelado'
+        || response.accion_sugerida === 'recojo_creado'
         || response.accion_sugerida === 'pagar_online'
       ) {
         setDatosAcumulados(null);
@@ -126,10 +129,11 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
         setDatosAcumulados(response.datos_extraidos);
       }
 
-      const esExito = ['preregistro_creado', 'pagar_online', 'elegir_metodo_pago'].includes(
+      const esExito = ['preregistro_creado', 'pagar_online', 'elegir_metodo_pago', 'recojo_creado'].includes(
         response.accion_sugerida,
       );
-      addMessage('bot', response.respuesta, esExito ? 'success' : null);
+      const type = response.intencion_detectada === 'reclamos' ? 'reclamos' : esExito ? 'success' : null;
+      addMessage('bot', response.respuesta, type);
       setBotState('success');
       setTimeout(() => setBotState('idle'), 2000);
 
@@ -190,7 +194,7 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
           className={`fixed bottom-24 right-4 z-50 flex flex-col overflow-hidden rounded-2xl border border-[#A3CF84] bg-white shadow-2xl sm:right-6 ${
             isExpanded
               ? 'h-[min(720px,calc(100vh-7rem))] w-[min(720px,calc(100vw-2rem))]'
-              : 'h-[520px] w-[340px] max-w-[calc(100vw-2rem)]'
+              : 'h-[min(520px,calc(100dvh-7rem))] w-[340px] max-w-[calc(100vw-2rem)]'
           }`}
           role="dialog"
           aria-label="Asistente Virtual CarmiBot"

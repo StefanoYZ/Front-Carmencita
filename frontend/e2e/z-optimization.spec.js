@@ -7,6 +7,8 @@ test('estibador ejecuta simulacion y controla vistas y avance', async ({ page })
     roles: ['ESTIBA'],
     permissions: ['optimization.read', 'optimization.run'],
   };
+  await page.route('**/api/v1/**', (route) => route.fulfill({ json: {} }));
+  await page.route('**/api/v1/reclamos/agencias', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v1/auth/login', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -29,13 +31,12 @@ test('estibador ejecuta simulacion y controla vistas y avance', async ({ page })
     contentType: 'application/json',
     body: JSON.stringify(scenario),
   }));
-  await page.route('**/api/v1/optimization/poc/**/run', (route) => route.fulfill({
+  await page.route('**/api/v1/optimization/poc/worst-fit/run', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
     body: JSON.stringify({
       simulation_id: 'TEST_QA_SIM',
-      algorithm: 'FIRST_FIT_3D',
-      strategy: null,
+      algorithm: 'WORST_FIT',
       truck: scenario.trucks[0],
       input_count: 2,
       ordered_packages: scenario.packages,
@@ -53,6 +54,7 @@ test('estibador ejecuta simulacion y controla vistas y avance', async ({ page })
   await page.locator('input[name="password"]').fill('QaPassword123');
   await page.getByRole('button', { name: 'Ingresar' }).click();
   await expect(page).toHaveURL(/admin\/optimizacion-carga/);
+  await expect(page.getByText('Worst Fit', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Ordenar' }).click();
   const progressPanel = page.getByRole('complementary');

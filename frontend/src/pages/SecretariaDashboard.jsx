@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { Building2, ClipboardList, CreditCard, Eye, HandCoins, Loader2, LogOut, MessageSquareWarning, PackagePlus, QrCode, ReceiptText, Search, Trash2 } from 'lucide-react';
 import DeliveredIcon from '../components/common/DeliveredIcon.jsx';
+import demoQr from '../assets/qr-prueba.png';
 import Alert from '../components/common/Alert.jsx';
 import Button from '../components/common/Button.jsx';
 import Loader from '../components/common/Loader.jsx';
@@ -380,7 +381,6 @@ function CobroAgencia() {
   const [selectedForm, setSelectedForm] = useState(null);
   const [successPayment, setSuccessPayment] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('qr');
-  const [paymentNotice, setPaymentNotice] = useState('');
   const [loading, setLoading] = useState('');
   const [error, setError] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -419,7 +419,6 @@ function CobroAgencia() {
     setSelectedForm(mapShipmentToPublicForm(row));
     setSuccessPayment(null);
     setPaymentMethod('qr');
-    setPaymentNotice('');
     setError('');
     try {
       await calcularCotizacion({ encomienda_id: row.id });
@@ -464,7 +463,6 @@ function CobroAgencia() {
     try {
       setLoading('confirmar');
       setError('');
-      setPaymentNotice('');
       const selectedContentType = String(selected.tipo_contenido || '').trim().toUpperCase();
       const descriptionChanged =
         String(formForConfirmation.descripcion || '').trim() !== String(selected.descripcion || '').trim();
@@ -488,7 +486,7 @@ function CobroAgencia() {
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (actionError) {
-      setError(getApiErrorMessage(actionError, 'Simulaste el cobro, pero no pudimos confirmar el registro. Revisa el estado del envío.'));
+      setError(getApiErrorMessage(actionError, 'No pudimos confirmar el registro. Revisa el estado del envío.'));
     } finally {
       setLoading('');
     }
@@ -547,7 +545,6 @@ function CobroAgencia() {
                 setSelected(null);
                 setSelectedForm(null);
                 setError('');
-                setPaymentNotice('');
               }}
             >
               Volver
@@ -558,11 +555,9 @@ function CobroAgencia() {
           form={selectedForm}
           loading={loading === 'confirmar'}
           error={error}
-          paymentNotice={paymentNotice}
           paymentMethod={paymentMethod}
           onSelectPayment={(value) => {
             setPaymentMethod(value);
-            setPaymentNotice('');
             setError('');
           }}
           onBaseChange={(orientation) => {
@@ -706,7 +701,6 @@ function AgencyCollectionStep({
   form,
   loading,
   error,
-  paymentNotice,
   paymentMethod,
   onSelectPayment,
   onBaseChange,
@@ -837,6 +831,7 @@ function AgencyCollectionStep({
           <div className="mt-4 grid gap-3">
             <button
               type="button"
+              aria-pressed={paymentMethod === 'qr'}
               onClick={() => onSelectPayment('qr')}
               className={`rounded-xl border p-4 text-left transition ${
                 paymentMethod === 'qr'
@@ -847,12 +842,10 @@ function AgencyCollectionStep({
               <span className="flex items-center gap-2 text-sm font-black text-[#212529]">
                 <QrCode size={18} /> QR Yape / Plin
               </span>
-              <span className="mt-1 block text-xs font-semibold text-[#6C757D]">
-                Simula un pago con QR.
-              </span>
             </button>
             <button
               type="button"
+              aria-pressed={paymentMethod === 'pos'}
               onClick={() => onSelectPayment('pos')}
               className={`rounded-xl border p-4 text-left transition ${
                 paymentMethod === 'pos'
@@ -863,35 +856,30 @@ function AgencyCollectionStep({
               <span className="flex items-center gap-2 text-sm font-black text-[#212529]">
                 <CreditCard size={18} aria-hidden="true" /> Tarjeta en POS
               </span>
-              <span className="mt-1 block text-xs font-semibold text-[#6C757D]">
-                Simula un pago con tarjeta en el POS.
-              </span>
             </button>
           </div>
         </section>
 
         <section className="rounded-2xl border border-[#E4ECE2] bg-white p-5 shadow-[0_14px_32px_rgba(33,37,41,0.07)]">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-black text-brand-black">
+              {paymentMethod === 'qr' ? 'Yape / Plin' : 'Tarjeta en POS'}
+            </h3>
+            <span className="rounded-full bg-brand-lime/25 px-3 py-1 text-xs font-bold text-brand-dark">
+              Prueba · Sin cobro
+            </span>
+          </div>
           {paymentMethod === 'qr' ? (
-            <div className="text-center">
-              <SimulatedQr code={`${form.destino || 'CARMENCITA'}-${quote.total}`} />
-              <p className="mt-3 text-sm font-black text-[#212529]">QR de pago simulado</p>
-              <p className="mt-1 text-xs font-semibold text-[#6C757D]">
-                Confirma el pago de prueba para registrar el envío.
-              </p>
-            </div>
+            <img src={demoQr} alt="QR de prueba sin enlace de pago" width={205} height={205}
+              className="mx-auto h-auto max-w-full rounded-xl ring-1 ring-brand-lime/70" />
           ) : (
             <div className="rounded-xl border border-[#A3CF84]/70 bg-[#E4ECE2] p-5 text-center">
               <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white text-[#3C5940] shadow-sm">
                 <CreditCard size={34} aria-hidden="true" />
               </div>
-              <p className="mt-4 text-sm font-black text-[#212529]">Simulación de pago en POS</p>
-              <p className="mt-1 text-xs font-semibold text-[#6C757D]">
-                Confirma la aprobación de prueba para registrar el envío.
-              </p>
             </div>
           )}
 
-          {paymentNotice && <div className="mt-4"><Alert tone="success">{paymentNotice}</Alert></div>}
           {error && <div className="mt-4"><Alert tone="error">{error}</Alert></div>}
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -899,31 +887,11 @@ function AgencyCollectionStep({
               Volver
             </Button>
             <Button type="button" onClick={onConfirm} disabled={!canConfirm}>
-              {loading ? 'Confirmando...' : paymentMethod === 'qr' ? 'Confirmar pago QR' : 'Confirmar pago en POS'}
+              {loading ? 'Registrando…' : 'Registrar envío'}
             </Button>
           </div>
         </section>
       </aside>
-    </div>
-  );
-}
-
-function SimulatedQr({ code }) {
-  const seed = String(code || 'CARMENCITA');
-  const cells = Array.from({ length: 81 }, (_, index) => {
-    const char = seed.charCodeAt(index % seed.length) || 67;
-    return (char + index * 7) % 5 !== 0;
-  });
-
-  return (
-    <div className="mx-auto grid h-44 w-44 grid-cols-9 gap-1 rounded-xl border border-[#A3CF84] bg-white p-3 shadow-inner">
-      {cells.map((active, index) => (
-        <span
-          // eslint-disable-next-line react/no-array-index-key
-          key={index}
-          className={`rounded-[2px] ${active ? 'bg-[#212529]' : 'bg-transparent'}`}
-        />
-      ))}
     </div>
   );
 }

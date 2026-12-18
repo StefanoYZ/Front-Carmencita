@@ -21,7 +21,7 @@ import OptimizacionCarga from '../pages/OptimizacionCarga.jsx';
 import ReniecConsulta from '../pages/ReniecConsulta.jsx';
 import SecretariaDashboard from '../pages/SecretariaDashboard.jsx';
 import SunatBoletas from '../pages/SunatBoletas.jsx';
-import Tracking from '../pages/Tracking.jsx';
+import TrackingCard from '../components/public/TrackingCard.jsx';
 import CotizarPublicPage from '../pages/public/CotizarPublicPage.jsx';
 import HomePublicPage from '../pages/public/HomePublicPage.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
@@ -191,7 +191,7 @@ function AppRoutes() {
             path="tracking"
             element={
               <ProtectedRoute roles={['ADMIN_GENERAL']} strict>
-                <Tracking />
+                <TrackingCard />
               </ProtectedRoute>
             }
           />

@@ -9,7 +9,7 @@ import {
   LOCATION_PROVINCES,
   getLocationOptionsByProvince,
 } from '../../utils/locationHierarchy.js';
-import { CircleDot, Mail, MapPin, Package, PackagePlus } from 'lucide-react';
+import { Mail, MapPin, Package, PackagePlus } from 'lucide-react';
 
 const greenPanel = 'rounded-lg bg-[#3C5940] p-4 shadow-[0_14px_28px_rgba(33,37,41,0.14)] ring-1 ring-[#A3CF84]/20';
 const selectClass =
@@ -209,7 +209,7 @@ function PublicQuoteCard() {
       <div className="mt-6 grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="min-w-0">
           <div className="mb-3 flex items-center gap-2">
-            <CircleDot size={32} className="text-brand-green" aria-hidden="true" />
+            <MapPin size={32} className="text-brand-green" aria-hidden="true" />
             <h3 className="text-lg font-black text-[#212529]">1. Origen</h3>
           </div>
           <div className={`${greenPanel} grid gap-4`}>

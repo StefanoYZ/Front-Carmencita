@@ -101,6 +101,7 @@ export async function loginAs(page, user, { submitWithEnter = false } = {}) {
   } else {
     await page.getByRole('button', { name: 'Ingresar' }).click();
   }
+  await expect(page).not.toHaveURL(/\/login(?:[?#]|$)/);
 }
 
 export async function acceptPrivacyNotice(page) {

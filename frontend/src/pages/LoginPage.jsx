@@ -31,7 +31,7 @@ function LoginPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!form.username.trim() || !form.password.trim()) {
-      setError('Ingresa usuario y contrasena.');
+      setError('Ingresa tu usuario y contraseña.');
       return;
     }
 
@@ -43,7 +43,7 @@ function LoginPage() {
       // Después del acceso, cada cuenta entra en su vista autorizada, no en una URL anterior arbitraria.
       navigate(fallbackPath, { replace: true });
     } catch (authError) {
-      setError(getApiErrorMessage(authError, 'Usuario o contrasena incorrectos.'));
+      setError(getApiErrorMessage(authError, 'Revisa tu usuario y contraseña.'));
     } finally {
       setLoading(false);
     }
@@ -65,17 +65,14 @@ function LoginPage() {
               <img
                 src={logo}
                 alt="Carmencita Express"
-                className="h-16 w-auto brightness-0 invert drop-shadow-[0_8px_18px_rgba(0,0,0,0.35)]"
+                className="h-28 w-auto brightness-0 invert drop-shadow-[0_8px_18px_rgba(0,0,0,0.35)]"
               />
             </Link>
             <div>
               <p className="text-sm font-black uppercase tracking-[0.18em] text-brand-lime">Sistema interno</p>
               <h1 className="mt-4 max-w-xl text-5xl font-black leading-tight">
-                Acceso operativo para el equipo de Carmencita Express.
+                Acceso para el personal de Carmencita Express.
               </h1>
-              <p className="mt-5 max-w-lg text-lg leading-8 text-brand-surface">
-                Cada usuario ingresa a los modulos habilitados segun sus roles y permisos.
-              </p>
             </div>
           </div>
         </section>
@@ -93,11 +90,7 @@ function LoginPage() {
 
             <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-[0_18px_46px_rgba(31,41,55,0.12)] sm:p-8">
               <div>
-                <p className="text-sm font-black uppercase text-brand-green">Inicio de sesion</p>
-                <h2 className="mt-2 text-3xl font-black text-brand-black">Carmencita Smart System</h2>
-                <p className="mt-3 text-sm leading-6 text-brand-gray">
-                  Ingresa con tu usuario interno. El sistema abrira los modulos que correspondan a tu rol.
-                </p>
+                <h2 className="text-3xl font-black text-brand-black">Inicia sesión</h2>
               </div>
 
               <form className="mt-7 space-y-5" onSubmit={handleSubmit}>
@@ -122,7 +115,7 @@ function LoginPage() {
                 </label>
 
                 <label className="block">
-                  <span className="text-sm font-black text-brand-black">Contrasena</span>
+                  <span className="text-sm font-black text-brand-black">Contraseña</span>
                   <span className="mt-2 flex min-h-12 items-center rounded-md border border-gray-200 bg-white px-3 focus-within:border-brand-green focus-within:ring-2 focus-within:ring-brand-lime/50">
                     <img src={lockIcon} alt="" className="h-5 w-5 opacity-70" />
                     <input
@@ -132,7 +125,7 @@ function LoginPage() {
                       value={form.password}
                       onChange={updateField}
                       autoComplete="current-password"
-                      placeholder="Ingresa tu contrasena"
+                      placeholder="Ingresa tu contraseña"
                     />
                   </span>
                 </label>
@@ -152,9 +145,6 @@ function LoginPage() {
                 </button>
               </form>
 
-              <div className="mt-6 rounded-md bg-brand-lime/25 p-3 text-sm font-semibold text-brand-dark">
-                Roles base: Administrador, Secretaria y Estiba.
-              </div>
             </div>
           </div>
         </section>

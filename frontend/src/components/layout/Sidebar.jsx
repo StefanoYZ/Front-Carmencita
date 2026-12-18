@@ -1,10 +1,10 @@
 import {
   Building2,
+  ChartColumn,
   ChevronLeft,
-  ClipboardList,
   Code2,
-  LayoutDashboard,
   MapPin,
+  MessageSquareWarning,
   Package,
   UserCog,
   UsersRound,
@@ -17,20 +17,20 @@ import logo from '../../assets/external/logo.png';
 import { useRef } from 'react';
 
 const navIcons = {
-  Dashboard: LayoutDashboard,
+  Resumen: ChartColumn,
   Agencias: Building2,
   'Mi agencia': Building2,
   Clientes: UsersRound,
-  Reclamos: ClipboardList,
+  Reclamos: MessageSquareWarning,
   Encomiendas: Package,
   Lugares: MapPin,
   'Usuarios internos': UserCog,
-  'Vista Developer': Code2,
+  Desarrollo: Code2,
 };
 
 function NavigationIcon({ label }) {
-  const Icon = navIcons[label] || LayoutDashboard;
-  return <Icon size={18} strokeWidth={2.25} className="text-current" aria-hidden="true" />;
+  const Icon = navIcons[label];
+  return Icon ? <Icon size={18} strokeWidth={2.25} className="text-current" aria-hidden="true" /> : null;
 }
 
 function getInitials(user) {
@@ -79,7 +79,7 @@ function Sidebar({ collapsed, mobileOpen, onExpand, onCollapse, onCloseMobile })
       </div>
 
       <p className={`relative mt-5 px-3 text-[11px] font-black uppercase tracking-[0.18em] text-brand-lime/90 ${collapsed && !mobileOpen ? 'sr-only' : ''}`}>
-        Gestion interna
+        Gestión interna
       </p>
 
       <nav className="relative mt-3 space-y-1" aria-label={inAgency ? 'Navegación de agencia' : 'Navegación principal'}>
@@ -93,7 +93,7 @@ function Sidebar({ collapsed, mobileOpen, onExpand, onCollapse, onCloseMobile })
             key={link.path}
             to={link.path}
             onClick={onCloseMobile}
-            end={inAgency && link.label === 'Dashboard'}
+            end={inAgency && link.path === `/admin/agencias/${agencyId}`}
             title={link.label}
             className={({ isActive }) =>
               `group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-200 ${collapsed && !mobileOpen ? 'justify-center' : ''} ${

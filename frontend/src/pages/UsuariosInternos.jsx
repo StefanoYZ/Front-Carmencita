@@ -48,7 +48,7 @@ function UsuariosInternos() {
       // tecnica del equipo); ademas el backend oculta esos usuarios del listado.
       setRoles(rolesResult.filter((role) => role.is_active && role.name !== 'DEVELOPER'));
     } catch (loadError) {
-      setError(getApiErrorMessage(loadError, 'No se pudo cargar usuarios internos.'));
+      setError(getApiErrorMessage(loadError, 'No pudimos cargar la lista de usuarios.'));
     } finally {
       setLoading(false);
     }
@@ -92,7 +92,7 @@ function UsuariosInternos() {
         await assignRoleToUser(created.id, Number(form.role_id));
       }
       setForm(emptyUserForm);
-      setMessage('Usuario interno creado correctamente.');
+      setMessage('Cuenta creada.');
       await loadData();
     } catch (createError) {
       setError(getApiErrorMessage(createError, 'No se pudo crear el usuario.'));
@@ -159,7 +159,7 @@ function UsuariosInternos() {
       ),
     },
     {
-      header: 'Accion',
+      header: 'Acción',
       accessor: 'accion',
       align: 'right',
       cell: (row) => {
@@ -168,7 +168,7 @@ function UsuariosInternos() {
         if (isCurrentSession) {
           return (
             <div className="flex justify-end">
-              <Badge tone="green">Sesion actual</Badge>
+              <Badge tone="green">Sesión actual</Badge>
             </div>
           );
         }
@@ -199,7 +199,7 @@ function UsuariosInternos() {
     <div className="space-y-6">
       <div>
         <h2 className="page-title">Usuarios internos</h2>
-        <p className="page-subtitle">Control de usuarios, estado y rol operativo global.</p>
+        <p className="page-subtitle">Crea cuentas, asigna roles y activa o desactiva el acceso.</p>
       </div>
 
       {error && <Alert tone="error">{error}</Alert>}

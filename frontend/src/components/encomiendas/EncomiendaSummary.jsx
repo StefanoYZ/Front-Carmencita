@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Package, User, UserCheck } from 'lucide-react';
+import { Inbox, Mail, Package, Send } from 'lucide-react';
 import Card from '../common/Card.jsx';
 import StatusBadge from '../common/StatusBadge.jsx';
 import FragilityBadge from '../common/FragilityBadge.jsx';
@@ -36,31 +36,31 @@ function EncomiendaSummary({ encomienda }) {
   return (
     <div className="grid gap-4 xl:grid-cols-3">
       <Card>
-        <SectionHeader icon={User} title="Remitente" />
+        <SectionHeader icon={Send} title="Remitente" />
         <dl className="mt-2 text-sm">
           <Field label="Documento" value={`${encomienda.remitente_tipo_documento || '-'} ${encomienda.remitente_numero_documento || ''}`.trim()} />
           <Field label="Nombre" value={encomienda.remitente_nombre} />
-          <Field label="Direccion" value={encomienda.remitente_direccion} />
-          <Field label="Telefono" value={encomienda.remitente_telefono} />
+          <Field label="Dirección" value={encomienda.remitente_direccion} />
+          <Field label="Teléfono" value={encomienda.remitente_telefono} />
         </dl>
       </Card>
 
       <Card>
-        <SectionHeader icon={UserCheck} title="Destinatario" />
+        <SectionHeader icon={Inbox} title="Destinatario" />
         <dl className="mt-2 text-sm">
           <Field label="Documento" value={`${encomienda.destinatario_tipo_documento || '-'} ${encomienda.destinatario_numero_documento || ''}`.trim()} />
           <Field label="Nombre" value={encomienda.destinatario_nombre} />
-          <Field label="Direccion" value={encomienda.destinatario_direccion} />
-          <Field label="Telefono" value={encomienda.destinatario_telefono} />
+          <Field label="Dirección" value={encomienda.destinatario_direccion} />
+          <Field label="Teléfono" value={encomienda.destinatario_telefono} />
         </dl>
       </Card>
 
       <Card>
-        <SectionHeader icon={Package} title="Paquete" accent="text-brand-green">
+        <SectionHeader icon={encomienda.tipo_contenido === 'DOCUMENTOS' ? Mail : Package} title={encomienda.tipo_contenido === 'DOCUMENTOS' ? 'Sobre' : 'Paquete'} accent="text-brand-green">
           <StatusBadge value={encomienda.estado} />
         </SectionHeader>
         <dl className="mt-2 text-sm">
-          <Field label="Codigo">
+          <Field label="Código">
             <span className="font-black text-brand-black">{formatShipmentCode(encomienda.codigo_encomienda)}</span>
           </Field>
           <Field label="Ruta">
@@ -68,14 +68,18 @@ function EncomiendaSummary({ encomienda }) {
               {encomienda.origen || '-'} <span className="text-brand-gray" aria-hidden="true">&rarr;</span> {encomienda.destino || '-'}
             </span>
           </Field>
-          <Field label="Descripcion" value={encomienda.descripcion} />
+          <Field label="Descripción" value={encomienda.descripcion} />
           <Field label="Peso" value={encomienda.peso_kg ? `${encomienda.peso_kg} kg` : '-'} />
-          <Field label="Dimensiones" value={getDimensions(encomienda)} />
-          <Field label="Fragilidad">
-            <FragilityBadge value={encomienda.fragilidad} />
-          </Field>
-          <Field label="Fecha creacion" value={formatOptionalDate(encomienda.fecha_creacion || encomienda.created_at)} />
-          <Field label="Ultima actualizacion" value={formatOptionalDate(encomienda.fecha_actualizacion || encomienda.updated_at)} />
+          {encomienda.tipo_contenido !== 'DOCUMENTOS' && (
+            <>
+              <Field label="Dimensiones" value={getDimensions(encomienda)} />
+              <Field label="Fragilidad">
+                <FragilityBadge value={encomienda.fragilidad} />
+              </Field>
+            </>
+          )}
+          <Field label="Fecha de creación" value={formatOptionalDate(encomienda.fecha_creacion || encomienda.created_at)} />
+          <Field label="Última actualización" value={formatOptionalDate(encomienda.fecha_actualizacion || encomienda.updated_at)} />
         </dl>
       </Card>
     </div>

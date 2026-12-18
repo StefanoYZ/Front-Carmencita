@@ -198,11 +198,11 @@ function OptimizationTestModeCard({ canWrite, onNotify }) {
       onNotify?.(
         'success',
         nextActive
-          ? `Modo prueba ACTIVADO: se cargaron ${data.count} paquetes exactos para la optimizacion.`
-          : 'Modo prueba APAGADO: la optimizacion usa las encomiendas reales de la web.',
+          ? `Modo de prueba activo. Cargamos ${data.count} paquetes de prueba.`
+          : 'Modo de prueba desactivado. El plan de carga usa los envíos reales.',
       );
     } catch (toggleError) {
-      onNotify?.('error', getApiErrorMessage(toggleError, 'No se pudo cambiar el modo prueba.'));
+      onNotify?.('error', getApiErrorMessage(toggleError, 'No pudimos cambiar el modo de prueba. Actualiza la página.'));
     } finally {
       setSaving(false);
     }
@@ -218,11 +218,11 @@ function OptimizationTestModeCard({ canWrite, onNotify }) {
             <Boxes size={20} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h3 className="text-base font-black text-brand-black">Modo prueba de optimizacion</h3>
+            <h3 className="text-base font-black text-brand-black">Modo de prueba de estiba</h3>
             <p className="mt-0.5 text-sm text-brand-gray">
               {active
-                ? `Activo: usa ${status?.count ?? 0} paquetes exactos y agrega las encomiendas nuevas.`
-                : 'Apagado: la optimizacion 3D usa las encomiendas reales registradas por la web.'}
+                ? `Activo: usa ${status?.count ?? 0} paquetes de prueba y los envíos nuevos.`
+                : 'Inactivo: usa los envíos reales.'}
             </p>
           </div>
         </div>
@@ -231,7 +231,7 @@ function OptimizationTestModeCard({ canWrite, onNotify }) {
           type="button"
           role="switch"
           aria-checked={active}
-          aria-label="Activar modo prueba de optimizacion"
+          aria-label="Modo de prueba de estiba"
           onClick={handleToggle}
           disabled={!canWrite || loading || saving}
           className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -247,7 +247,7 @@ function OptimizationTestModeCard({ canWrite, onNotify }) {
       </div>
       {!canWrite && (
         <p className="mt-3 text-xs font-semibold text-brand-gray">
-          Necesitas permiso de escritura para cambiar el modo prueba.
+          Necesitas permiso de escritura para cambiar el modo de prueba.
         </p>
       )}
     </Card>
@@ -268,7 +268,7 @@ function IntegrationFlowsCard({ canWrite, onNotify }) {
     getIntegrationSettings()
       .then((data) => { if (!cancelled) setSettings(data); })
       .catch((error) => {
-        if (!cancelled) notifyRef.current?.('error', getApiErrorMessage(error, 'No se pudo cargar la configuracion de integraciones.'));
+        if (!cancelled) notifyRef.current?.('error', getApiErrorMessage(error, 'No se pudo cargar la configuración de integraciones.'));
       });
     return () => { cancelled = true; };
   }, []);
@@ -283,7 +283,7 @@ function IntegrationFlowsCard({ canWrite, onNotify }) {
       const provider = field === 'mercadopago_enabled' ? 'Mercado Pago y Yape' : 'Lycet / SUNAT beta';
       onNotify?.('success', `${provider}: flujo externo ${data[field] ? 'ACTIVADO' : 'DESACTIVADO'}.`);
     } catch (error) {
-      onNotify?.('error', getApiErrorMessage(error, 'No se pudo cambiar el flujo de integracion.'));
+      onNotify?.('error', getApiErrorMessage(error, 'No se pudo cambiar el flujo de integración.'));
     } finally {
       setSaving('');
     }
@@ -294,15 +294,15 @@ function IntegrationFlowsCard({ canWrite, onNotify }) {
       field: 'mercadopago_enabled',
       title: 'Flujo Mercado Pago y Yape',
       icon: CreditCard,
-      activeText: 'Activo: procesa operaciones con Mercado Pago usando las credenciales configuradas.',
-      inactiveText: 'Apagado: usa escenarios locales APRO, OTHE, CONT y demas, sin llamar a Mercado Pago.',
+      activeText: 'Activo: procesa los pagos con la cuenta de Mercado Pago configurada.',
+      inactiveText: 'Inactivo: simula pagos locales con APRO, OTHE, CONT y otros escenarios.',
     },
     {
       field: 'lycet_enabled',
       title: 'Flujo Lycet / SUNAT beta',
       icon: ReceiptText,
-      activeText: 'Activo: envia la boleta al entorno beta mediante Lycet.',
-      inactiveText: 'Apagado: genera una boleta local de prueba, sin valor tributario.',
+      activeText: 'Activo: envía la boleta a SUNAT beta mediante Lycet.',
+      inactiveText: 'Inactivo: genera una boleta local sin valor tributario.',
     },
   ];
 
@@ -321,7 +321,7 @@ function IntegrationFlowsCard({ canWrite, onNotify }) {
                 <div>
                   <h3 className="text-base font-black text-brand-black">{option.title}</h3>
                   <p className="mt-1 text-sm leading-5 text-brand-gray">
-                    {settings ? (active ? option.activeText : option.inactiveText) : 'Cargando configuracion...'}
+                    {settings ? (active ? option.activeText : option.inactiveText) : 'Cargando configuración...'}
                   </p>
                 </div>
               </div>
@@ -374,7 +374,7 @@ function DeveloperView() {
         setSelected(result[0].name);
       }
     } catch (loadError) {
-      setError(getApiErrorMessage(loadError, 'No se pudo cargar el catalogo de tablas.'));
+      setError(getApiErrorMessage(loadError, 'No se pudo cargar el catálogo de tablas.'));
     } finally {
       setTablesLoading(false);
     }
@@ -456,7 +456,7 @@ function DeveloperView() {
       setSaving(true);
       setError('');
       await createRow(selected, payload);
-      setMessage('Fila creada correctamente.');
+      setMessage('Fila creada.');
       setFormMode(null);
       await Promise.all([loadTableData(selected, page), loadTables()]);
     } catch (submitError) {
@@ -471,7 +471,7 @@ function DeveloperView() {
       setSaving(true);
       setError('');
       await updateRow(selected, buildPk(editingRow), payload);
-      setMessage('Fila actualizada correctamente.');
+      setMessage('Fila actualizada.');
       setFormMode(null);
       setEditingRow(null);
       await loadTableData(selected, page);
@@ -486,7 +486,7 @@ function DeveloperView() {
     const pk = buildPk(row);
     const key = JSON.stringify(pk);
     const confirmed = window.confirm(
-      `¿Seguro que deseas eliminar esta fila de "${selected}"? Esta accion no se puede deshacer.`,
+      `¿Eliminar esta fila de "${selected}"? Esta acción no se puede deshacer.`,
     );
     if (!confirmed) return;
 
@@ -494,7 +494,7 @@ function DeveloperView() {
       setDeletingKey(key);
       setError('');
       await deleteRow(selected, pk);
-      setMessage('Fila eliminada correctamente.');
+      setMessage('Fila eliminada.');
       await Promise.all([loadTableData(selected, page), loadTables()]);
     } catch (deleteError) {
       setError(getApiErrorMessage(deleteError, 'No se pudo eliminar la fila.'));
@@ -560,10 +560,10 @@ function DeveloperView() {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="page-title">Vista Developer</h2>
+          <h2 className="page-title">Desarrollo</h2>
           <p className="page-subtitle">
-            Inspeccion de las tablas del sistema{canWrite ? ', con creacion, edicion y borrado' : ' (solo lectura)'},
-            mas exportacion a CSV y Excel.
+            Consulta las tablas y exporta los datos a CSV o Excel.
+            {canWrite ? ' También puedes crear, editar y eliminar filas.' : ' Tienes acceso de solo lectura.'}
           </p>
         </div>
         <div className="flex items-center gap-2 text-sm font-bold text-brand-gray">
@@ -612,7 +612,7 @@ function DeveloperView() {
               type="button"
               onClick={loadTables}
               disabled={tablesLoading}
-              aria-label="Actualizar catalogo de tablas"
+              aria-label="Actualizar catálogo de tablas"
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-brand-gray transition hover:border-brand-green hover:text-brand-green disabled:opacity-50"
             >
               <RefreshCw size={14} className={tablesLoading ? 'animate-spin' : ''} aria-hidden="true" />
@@ -638,7 +638,7 @@ function DeveloperView() {
           {tablesLoading ? (
             <Loader label="Cargando tablas..." />
           ) : (
-            <nav className="max-h-[52vh] space-y-1 overflow-y-auto pr-1" aria-label="Catalogo de tablas">
+            <nav className="max-h-[52vh] space-y-1 overflow-y-auto pr-1" aria-label="Catálogo de tablas">
               {filteredTables.map((table) => {
                 const isActive = table.name === selected;
                 return (
@@ -669,7 +669,7 @@ function DeveloperView() {
               })}
               {filteredTables.length === 0 && (
                 <p className="px-3 py-6 text-center text-sm font-semibold text-brand-gray">
-                  Ninguna tabla coincide con la busqueda.
+                  Ninguna tabla coincide con la búsqueda.
                 </p>
               )}
             </nav>
@@ -760,13 +760,13 @@ function DeveloperView() {
               />
               <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
                 <p className="text-sm font-semibold text-brand-gray">
-                  Pagina {tableData.page} de {pageCount}
+                  Página {tableData.page} de {pageCount}
                 </p>
                 <Pagination
                   page={tableData.page}
                   pageCount={pageCount}
                   onChange={setPage}
-                  label={`Paginacion de ${tableData.table}`}
+                  label={`Paginación de ${tableData.table}`}
                 />
               </div>
             </>

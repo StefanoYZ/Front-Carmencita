@@ -34,7 +34,7 @@ function SunatBoletas() {
       setMessage('');
       await action();
     } catch (actionError) {
-      setError(getApiErrorMessage(actionError, 'No se pudo completar la operacion SUNAT.'));
+      setError(getApiErrorMessage(actionError, 'No pudimos completar la operación con SUNAT.'));
     } finally {
       setLoading('');
     }
@@ -49,32 +49,32 @@ function SunatBoletas() {
       const summary = extractSunatSummary(response);
       setBoleta(summary);
       setXmlResponse(null);
-      setMessage(summary.mensaje || 'Boleta emitida correctamente.');
+      if (!summary.success) setError('No pudimos confirmar la emisión. Revisa la respuesta del comprobante.');
     });
   };
 
   const handlePdfMock = () => runAction('pdfMock', async () => {
     const blob = await descargarPdfMock(boleta.pdf_url, boleta.serie, boleta.numero);
     downloadBlob(blob, `boleta_${boleta.serie}_${boleta.numero}.pdf`);
-    setMessage('PDF descargado correctamente.');
+    setMessage('PDF descargado.');
   });
 
   const handlePdfBeta = () => runAction('pdfBeta', async () => {
     const blob = await generarPdfBetaDesdeEncomienda(payload());
     downloadBlob(blob, `boleta_${formatShipmentCode(boleta?.codigo_encomienda) || encomiendaId}.pdf`);
-    setMessage('PDF generado correctamente.');
+    setMessage('PDF generado.');
   });
 
   const handleXmlBeta = () => runAction('xmlBeta', async () => {
     setXmlResponse(await generarXmlBetaDesdeEncomienda(payload()));
-    setMessage('XML generado correctamente.');
+    setMessage('XML generado.');
   });
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="page-title">SUNAT / Boletas</h2>
-        <p className="page-subtitle">Emision de boletas desde encomienda. No incluye pasarela de pago.</p>
+        <p className="page-subtitle">Ingresa el identificador de la encomienda para emitir la boleta. Esta pantalla no procesa pagos.</p>
       </div>
 
       {message && <Alert tone="success">{message}</Alert>}
@@ -113,21 +113,20 @@ function SunatBoletas() {
         <Card>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm text-gray-500">Comprobante</p>
+              <p className="text-sm text-gray-500">{boleta.titulo}</p>
               <h3 className="text-xl font-semibold text-brand-black">{boleta.serie}-{boleta.numero}</h3>
             </div>
-            <Badge tone={boleta.ambiente === 'mock' ? 'amber' : 'green'}>{boleta.estado}</Badge>
+            <Badge tone={boleta.ambiente === 'mock' ? 'amber' : 'green'}>{boleta.estadoVisible}</Badge>
           </div>
           <dl className="mt-5 grid gap-3 text-sm md:grid-cols-4">
-            <div><dt className="text-gray-500">Success</dt><dd className="font-medium text-brand-black">{String(boleta.success)}</dd></div>
             <div><dt className="text-gray-500">Fecha</dt><dd className="font-medium text-brand-black">{boleta.fecha_emision}</dd></div>
-            <div><dt className="text-gray-500">Codigo encomienda</dt><dd className="font-medium text-brand-black">{formatShipmentCode(boleta.codigo_encomienda)}</dd></div>
+            <div><dt className="text-gray-500">Código de encomienda</dt><dd className="font-medium text-brand-black">{formatShipmentCode(boleta.codigo_encomienda)}</dd></div>
             <div><dt className="text-gray-500">Subtotal</dt><dd className="font-medium text-brand-black">{formatCurrency(boleta.subtotal)}</dd></div>
             <div><dt className="text-gray-500">IGV</dt><dd className="font-medium text-brand-black">{formatCurrency(boleta.igv)}</dd></div>
             <div><dt className="text-gray-500">Total</dt><dd className="font-medium text-brand-black">{formatCurrency(boleta.total)}</dd></div>
             <div><dt className="text-gray-500">Moneda</dt><dd className="font-medium text-brand-black">{boleta.moneda}</dd></div>
             <div className="md:col-span-2"><dt className="text-gray-500">Hash</dt><dd className="break-all font-medium text-brand-black">{boleta.hash || '-'}</dd></div>
-            <div><dt className="text-gray-500">CDR code</dt><dd className="font-medium text-brand-black">{boleta.cdr_code || '-'}</dd></div>
+            <div><dt className="text-gray-500">Código CDR</dt><dd className="font-medium text-brand-black">{boleta.cdr_code || '-'}</dd></div>
             <div><dt className="text-gray-500">CDR</dt><dd className="break-all font-medium text-brand-black">{boleta.cdr || '-'}</dd></div>
           </dl>
           {boleta.mensaje && <p className="mt-4 text-sm text-gray-600">{boleta.mensaje}</p>}
@@ -136,7 +135,7 @@ function SunatBoletas() {
           {boleta.pdf_url && (
             <div className="mt-5">
               <Button type="button" variant="secondary" onClick={handlePdfMock} disabled={loading === 'pdfMock'}>
-                {loading === 'pdfMock' ? 'Descargando...' : 'Abrir / descargar PDF'}
+                {loading === 'pdfMock' ? 'Descargando...' : 'Descargar PDF'}
               </Button>
             </div>
           )}

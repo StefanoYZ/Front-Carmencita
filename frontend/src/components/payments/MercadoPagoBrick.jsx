@@ -1,31 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { apiBaseURL } from '../../services/apiClient.js';
 
-function getPaymentErrorMessage(data, fallback) {
-  if (Array.isArray(data?.detail)) {
-    return data.detail.map((item) => item.msg || JSON.stringify(item)).join(' ');
-  }
-  return data?.detail || data?.message || data?.mensaje || fallback;
-}
-
-async function readPaymentResponse(response, fallback) {
-  const text = await response.text();
-  const data = text
-    ? (() => {
-        try {
-          return JSON.parse(text);
-        } catch {
-          return { message: text };
-        }
-      })()
-    : {};
-
-  if (!response.ok) {
-    throw new Error(getPaymentErrorMessage(data, fallback));
-  }
-
-  return data;
-}
+import { PaymentMessage, paymentMessage, paymentStatus, readPaymentResponse } from './paymentResponse.js';
 
 export default function MercadoPagoBrick({
   amount = 100,
@@ -97,7 +73,7 @@ export default function MercadoPagoBrick({
       try {
         const normalizedAmount = Number(amount);
         if (!Number.isFinite(normalizedAmount) || normalizedAmount <= 0) {
-          throw new Error('El monto del pago con tarjeta debe ser mayor a cero.');
+          throw new PaymentMessage('El monto del pago con tarjeta debe ser mayor a cero.');
         }
 
         const initialContainer = document.getElementById(containerId);
@@ -108,7 +84,7 @@ export default function MercadoPagoBrick({
         if (!mounted) return;
 
         const keyResponse = await fetch(`${apiBaseURL}/payments/public-key`);
-        const keyData = await readPaymentResponse(keyResponse, 'No se pudo obtener la Public Key.');
+        const keyData = await readPaymentResponse(keyResponse, 'No pudimos iniciar el pago. Elige otro medio o inténtalo más tarde.');
         if (!mounted) return;
         const isTestPublicKey = String(keyData.publicKey || '').startsWith('TEST-');
         const effectivePayerEmail = isTestPublicKey
@@ -155,7 +131,7 @@ export default function MercadoPagoBrick({
                 updateStatus('processing', 'Procesando pago con tarjeta...');
 
                 if (!formData?.token) {
-                  throw new Error('Mercado Pago no genero el token de la tarjeta.');
+                  throw new PaymentMessage('Mercado Pago no pudo validar la tarjeta. Revisa los datos.');
                 }
 
                 const paymentPayload = {
@@ -175,27 +151,24 @@ export default function MercadoPagoBrick({
                   body: JSON.stringify(paymentPayload),
                 });
 
-                const data = await readPaymentResponse(response, 'No se pudo procesar el pago con tarjeta.');
+                const data = await readPaymentResponse(response, 'No pudimos confirmar el pago con tarjeta. Revisa tus movimientos antes de volver a pagar.');
 
-                const paymentStatus =
-                  data?.payment_status
-                  || data?.response?.status
-                  || data?.data?.status;
+                const result = paymentStatus(data);
 
-                if (paymentStatus === 'approved') {
-                  updateStatus('approved', 'Pago con tarjeta aprobado.');
+                if (result === 'approved') {
+                  updateStatus('approved', data.simulated ? 'Pago de prueba aprobado. No hubo cobro.' : 'Pago con tarjeta aprobado.');
                   callbacksRef.current.onApproved?.(data);
-                } else if (paymentStatus === 'pending') {
-                  updateStatus('pending', 'Pago con tarjeta pendiente.');
+                } else if (result === 'pending') {
+                  updateStatus('pending', data.simulated ? 'Pago de prueba pendiente. No hubo cobro.' : 'Pago con tarjeta pendiente. Espera la confirmación antes de volver a pagar.');
                   callbacksRef.current.onPending?.(data);
                 } else {
-                  updateStatus('rejected', 'Pago con tarjeta rechazado.');
+                  updateStatus('rejected', data.simulated ? 'Pago de prueba rechazado. Revisa los datos de prueba.' : 'Pago con tarjeta rechazado. Revisa los datos o elige otro medio de pago.');
                   callbacksRef.current.onRejected?.(data);
                 }
 
                 return data;
               } catch (error) {
-                updateStatus('error', error?.message || 'Error inesperado procesando el pago.');
+                updateStatus('error', paymentMessage(error));
                 callbacksRef.current.onError?.(error);
                 throw error;
               }
@@ -203,7 +176,7 @@ export default function MercadoPagoBrick({
 
             onError: (error) => {
               if (!mounted || !document.getElementById(containerId)) return;
-              updateStatus('error', 'Error cargando el formulario de pago.');
+              updateStatus('error', 'No pudimos cargar el formulario de pago. Actualiza la página.');
               callbacksRef.current.onError?.(error);
             },
           },
@@ -218,7 +191,7 @@ export default function MercadoPagoBrick({
         brickController = controller;
       } catch (error) {
         if (!mounted || !document.getElementById(containerId)) return;
-        updateStatus('error', error?.message || 'Error cargando Mercado Pago.');
+        updateStatus('error', error instanceof PaymentMessage ? error.message : 'No pudimos cargar Mercado Pago. Elige otro medio o inténtalo más tarde.');
         callbacksRef.current.onError?.(error);
       }
     };
@@ -240,11 +213,11 @@ export default function MercadoPagoBrick({
 
   return (
     <div className="min-h-[328px] rounded-md bg-white">
-      <div id={containerId} className="min-h-[250px]" />
+      <div id={containerId} hidden={status === 'approved' || status === 'pending'} className="min-h-[250px]" />
 
       {status && (
         <div
-          className={`mt-4 rounded-md p-4 text-center font-semibold ${
+          role="status" className={`mt-4 rounded-md p-4 text-center font-semibold ${
             status === 'approved'
               ? 'bg-green-100 text-green-700'
               : status === 'pending' || status === 'processing'

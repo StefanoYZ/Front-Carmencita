@@ -1,10 +1,6 @@
-import React from 'react';
+import { CONTENT_TYPE_LABELS } from '../../utils/shipmentValidation.js';
 import editIcon from '../../assets/icons/lapiz.svg';
-import fragilIcon from '../../assets/icons/fragil.svg';
-import locationIcon from '../../assets/icons/marcador-de-posicion.svg';
-import packageIcon from '../../assets/icons/paquete.svg';
-import pesoIcon from '../../assets/icons/peso.svg';
-import taskIcon from '../../assets/icons/tarea.svg';
+import { CircleDot, FileText, Mail, MapPin, Package, PackageOpen, Ruler, Weight, Wine } from 'lucide-react';
 
 function SummaryRow({ label, value }) {
   return (
@@ -15,14 +11,10 @@ function SummaryRow({ label, value }) {
   );
 }
 
-function itemValue(items, label) {
-  return items.find((item) => item.label === label)?.value || '-';
-}
-
-function SummaryIcon({ src, className = '' }) {
+function SummaryIcon({ src: Icon, className = '' }) {
   return (
     <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#E4ECE2] ring-1 ring-[#A3CF84]/50 ${className}`}>
-      <img src={src} alt="" className="h-5 w-5" />
+      <Icon size={20} aria-hidden="true" />
     </span>
   );
 }
@@ -39,19 +31,25 @@ function DetailItem({ icon, label, value }) {
   );
 }
 
-function ShipmentDetailSummary({ items }) {
+function ShipmentDetailSummary({ shipment }) {
+  const fragility = { BAJA: 'Baja', MEDIA: 'Media', ALTA: 'Alta' };
   const sideItems = [
-    { icon: pesoIcon, label: 'Peso', value: itemValue(items, 'Peso') },
-    { icon: packageIcon, label: 'Dimensiones (L x A x H)', value: itemValue(items, 'Dimensiones') },
-    { icon: fragilIcon, label: 'Fragilidad', value: itemValue(items, 'Fragilidad') },
+    { icon: shipment.tipo_contenido === 'DOCUMENTOS' ? FileText : PackageOpen, label: 'Contenido', value: CONTENT_TYPE_LABELS[shipment.tipo_contenido] || shipment.tipo_contenido },
+    { icon: Weight, label: 'Peso', value: `${shipment.peso_kg} kg` },
   ];
+  if (shipment.tipo_contenido !== 'DOCUMENTOS') {
+    sideItems.push(
+      { icon: Ruler, label: 'Largo × ancho × alto', value: `${shipment.largo_cm} × ${shipment.ancho_cm} × ${shipment.alto_cm} cm` },
+      { icon: Wine, label: 'Fragilidad', value: fragility[shipment.fragilidad] || '-' },
+    );
+  }
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,360px)] lg:items-start">
       <div className="grid gap-3">
-        <DetailItem icon={locationIcon} label="Origen" value={itemValue(items, 'Origen')} />
-        <DetailItem icon={locationIcon} label="Destino" value={itemValue(items, 'Destino')} />
-        <DetailItem icon={taskIcon} label="Descripcion" value={itemValue(items, 'Descripcion')} />
+        <DetailItem icon={CircleDot} label="Origen" value={shipment.origen} />
+        <DetailItem icon={MapPin} label="Destino" value={shipment.destino} />
+        <DetailItem icon={FileText} label="Descripción" value={shipment.descripcion} />
       </div>
 
       <div className="rounded-xl border border-[#E4ECE2] bg-white p-4 shadow-[0_1px_2px_rgba(33,37,41,0.04),0_12px_24px_-14px_rgba(33,37,41,0.22)]">
@@ -67,14 +65,14 @@ function ShipmentDetailSummary({ items }) {
   );
 }
 
-function ShipmentSummaryCard({ title, items, onEdit }) {
-  const isShipmentDetail = title === 'Datos de la encomienda';
+function ShipmentSummaryCard({ title, items, shipment, onEdit }) {
+  const isShipmentDetail = Boolean(shipment);
 
   return (
     <section className={`h-fit min-w-0 self-start rounded-2xl border border-[#E4ECE2] bg-white p-5 shadow-[0_1px_2px_rgba(33,37,41,0.04),0_16px_38px_-18px_rgba(33,37,41,0.22)] ${isShipmentDetail ? 'border-t-4 border-t-[#28A745]' : ''}`}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {isShipmentDetail && <SummaryIcon src={packageIcon} className="bg-white" />}
+          {isShipmentDetail && <SummaryIcon src={shipment.tipo_contenido === 'DOCUMENTOS' ? Mail : Package} className="bg-white" />}
           <h3 className={`text-lg font-black ${isShipmentDetail ? 'text-[#3C5940]' : 'text-[#212529]'}`}>{title}</h3>
         </div>
         {onEdit && (
@@ -82,15 +80,15 @@ function ShipmentSummaryCard({ title, items, onEdit }) {
             type="button"
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#A3CF84]/60 bg-white transition hover:bg-[#E4ECE2]"
             onClick={onEdit}
-            aria-label={`Editar ${title}`}
-            title={`Editar ${title}`}
+            aria-label={`Editar ${title.toLowerCase()}`}
+            title={`Editar ${title.toLowerCase()}`}
           >
             <img src={editIcon} alt="" className="h-4 w-4" />
           </button>
         )}
       </div>
       {isShipmentDetail ? (
-        <ShipmentDetailSummary items={items} />
+        <ShipmentDetailSummary shipment={shipment} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {items.map((item) => (

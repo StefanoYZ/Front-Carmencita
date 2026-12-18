@@ -86,7 +86,7 @@ function Agencias() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="page-title">Agencias</h2>
-          <p className="page-subtitle">Los lugares son paradas de la ruta; solo los que registres aquí tendrán oficina.</p>
+          <p className="page-subtitle">Elige una parada de la ruta para abrir una agencia.</p>
         </div>
         <p className="text-sm font-bold text-brand-gray">{agencies.length} registradas</p>
       </div>
@@ -99,7 +99,7 @@ function Agencias() {
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-lime/30 text-brand-dark"><Plus size={18} /></span>
           <div>
             <h3 className="font-black text-brand-black">Nueva agencia</h3>
-            <p className="text-sm text-brand-gray">Elige un lugar activo de la ruta para abrir una oficina física.</p>
+            <p className="text-sm text-brand-gray">Solo puedes elegir paradas activas sin agencia.</p>
           </div>
         </div>
         <form className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 xl:items-end" onSubmit={handleCreate}>
@@ -133,7 +133,7 @@ function Agencias() {
               <p className="mt-5 border-t border-gray-100 pt-4 text-sm font-semibold text-brand-dark">{agency.admin ? `Admin.: ${agency.admin.full_name}` : 'Sin administrador asignado'}</p>
             </Link>
           ))}
-          {!agencies.length && <Card className="md:col-span-2 xl:col-span-3"><p className="text-center text-lg font-bold text-brand-black">Aún no hay agencias registradas</p><p className="mt-2 text-center text-sm text-brand-gray">Elige un lugar arriba para crear la primera oficina; después podrás administrar su equipo.</p></Card>}
+          {!agencies.length && <Card className="md:col-span-2 xl:col-span-3"><p className="text-center text-lg font-bold text-brand-black">Aún no hay agencias registradas</p><p className="mt-2 text-center text-sm text-brand-gray">Elige una parada para crear la primera agencia.</p></Card>}
         </div>
       )}
     </div>

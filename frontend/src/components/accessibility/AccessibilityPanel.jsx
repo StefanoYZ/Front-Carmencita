@@ -89,13 +89,13 @@ export default function AccessibilityPanel({ prefs, onUpdate, onReset, onClose }
           <div>
             <p className="text-xs font-black uppercase tracking-[0.16em] text-brand-lime">Carmencita Express</p>
             <h2 id="a11y-panel-title" className="text-lg font-black">
-              Menu de accesibilidad
+              Menú de accesibilidad
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar menu de accesibilidad"
+            aria-label="Cerrar menú de accesibilidad"
             className="flex h-9 w-9 items-center justify-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <X size={18} aria-hidden="true" />
@@ -106,7 +106,7 @@ export default function AccessibilityPanel({ prefs, onUpdate, onReset, onClose }
         <div className="grid grid-cols-2 gap-2.5 overflow-y-auto p-4">
           <AccessibilityOptionButton
             icon={Contrast}
-            label="Contraste +"
+            label="Aumentar contraste"
             active={prefs.contrast}
             onClick={() => onUpdate({ contrast: !prefs.contrast })}
           />
@@ -138,7 +138,7 @@ export default function AccessibilityPanel({ prefs, onUpdate, onReset, onClose }
           />
           <AccessibilityOptionButton
             icon={MoveVertical}
-            label="Altura de linea"
+            label="Altura de línea"
             active={prefs.lineHeight}
             onClick={() => onUpdate({ lineHeight: !prefs.lineHeight })}
           />
@@ -150,13 +150,13 @@ export default function AccessibilityPanel({ prefs, onUpdate, onReset, onClose }
           />
           <AccessibilityOptionButton
             icon={ImageOff}
-            label="Ocultar imagenes"
+            label="Ocultar imágenes"
             active={prefs.hideImages}
             onClick={() => onUpdate({ hideImages: !prefs.hideImages })}
           />
           <AccessibilityOptionButton
             icon={Glasses}
-            label="Apto para dislexia"
+            label="Fuente para dislexia"
             active={prefs.dyslexia}
             onClick={() => onUpdate({ dyslexia: !prefs.dyslexia })}
           />
@@ -174,7 +174,7 @@ export default function AccessibilityPanel({ prefs, onUpdate, onReset, onClose }
           />
           <AccessibilityOptionButton
             icon={Droplet}
-            label="Saturacion"
+            label="Saturación"
             active={prefs.saturation !== 'normal'}
             value={prefs.saturation !== 'normal' ? SATURATION_LABEL[prefs.saturation] : undefined}
             onClick={() => onUpdate({ saturation: nextSaturation(prefs.saturation) })}

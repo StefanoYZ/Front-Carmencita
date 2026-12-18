@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import PaymentConfirmationStep from '../../components/public/PaymentConfirmationStep.jsx';
+import { registrationFailure } from '../../components/payments/paymentResponse.js';
 import ShipmentFormStep from '../../components/public/ShipmentFormStep.jsx';
 import StepIndicator from '../../components/public/StepIndicator.jsx';
 import { getApiErrorMessage } from '../../services/apiClient.js';
@@ -57,7 +58,6 @@ function RegistrarEnvioPage() {
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('agency');
-  const [paymentNotice, setPaymentNotice] = useState('');
   const [locationOptions, setLocationOptions] = useState([]);
   const [reniecStatus, setReniecStatus] = useState({
     remitente: null,
@@ -193,7 +193,6 @@ function RegistrarEnvioPage() {
       return next;
     });
     setApiError('');
-    setPaymentNotice('');
   };
 
   const updateNameFromReniec = (role, value) => {
@@ -229,7 +228,7 @@ function RegistrarEnvioPage() {
           ...current,
           [role]: {
             tone: 'error',
-            message: 'No se pudo consultar RENIEC. Ingresa el nombre manualmente.',
+            message: 'No pudimos consultar RENIEC. Escribe el nombre completo.',
           },
         }));
         return;
@@ -245,7 +244,7 @@ function RegistrarEnvioPage() {
         ...current,
         [role]: {
           tone: 'error',
-          message: 'No se pudo consultar RENIEC. Ingresa el nombre manualmente.',
+          message: 'No pudimos consultar RENIEC. Escribe el nombre completo.',
         },
       }));
     }
@@ -266,7 +265,6 @@ function RegistrarEnvioPage() {
 
     setErrors({});
     setApiError('');
-    setPaymentNotice('');
     setStep(2);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -284,7 +282,6 @@ function RegistrarEnvioPage() {
     try {
       setLoading(true);
       setApiError('');
-      setPaymentNotice('');
       const payload = { ...buildPublicShipmentPayload(form), aviso_privacidad_aceptado: true, version_aviso_privacidad: privacyNotice.version };
       const result = await crearPreRegistro(payload);
       writeSessionJSON(PUBLIC_SUCCESS_STORAGE_KEY, { result, summary: form });
@@ -297,36 +294,15 @@ function RegistrarEnvioPage() {
     }
   };
 
-  const handleDigitalPending = (method) => {
-    const message =
-      method === 'yape'
-        ? 'Pago con Yape pendiente de validacion o no aprobado. No se creo registro formal.'
-        : 'Pago con tarjeta pendiente de validacion o no aprobado. No se creo registro formal.';
-    setPaymentNotice(message);
-    setApiError('');
-  };
-
-  const handleDigitalError = (method, error) => {
-    const methodLabel = method === 'yape' ? 'Yape' : 'tarjeta';
-    const message = error?.message || `No se pudo cargar o procesar el pago con ${methodLabel}.`;
-    setPaymentNotice('');
-    setApiError(message);
-  };
-
   const handleDigitalApproved = async (method, paymentResult) => {
-    if (!noticeAccepted || !privacyNotice) return;
-    const validationErrors = validatePublicShipmentForm(form);
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors({ ...validationErrors, general: 'Revisa los campos marcados antes de continuar.' });
-      setStep(1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!noticeAccepted || !privacyNotice || Object.keys(validatePublicShipmentForm(form)).length > 0) {
+      setApiError(registrationFailure(paymentResult));
       return;
     }
 
     try {
       setLoading(true);
       setApiError('');
-      setPaymentNotice('');
       const payload = { ...buildPublicShipmentPayload(form), aviso_privacidad_aceptado: true, version_aviso_privacidad: privacyNotice.version };
       const { data: result } = await apiClient.post('/encomiendas/registro-publico', payload, {
         headers: { 'X-Document-Token': paymentResult?.document_token },
@@ -352,8 +328,8 @@ function RegistrarEnvioPage() {
           },
         },
       });
-    } catch (error) {
-      setApiError(getApiErrorMessage(error, 'El pago fue aprobado, pero no se pudo crear el registro formal.'));
+    } catch {
+      setApiError(registrationFailure(paymentResult));
     } finally {
       setLoading(false);
     }
@@ -367,9 +343,9 @@ function RegistrarEnvioPage() {
             <Link to="/" className="text-sm font-black text-[#28A745] hover:text-[#3C5940]">
               Volver
             </Link>
-            <h1 ref={registrationHeadingRef} tabIndex={-1} className="mt-3 text-3xl font-black text-[#212529] outline-none sm:text-4xl">Registro de envio</h1>
+            <h1 ref={registrationHeadingRef} tabIndex={-1} className="mt-3 text-3xl font-black text-[#212529] outline-none sm:text-4xl">Registra tu envío</h1>
             <p className="mt-2 max-w-2xl text-base font-semibold leading-7 text-[#6C757D]">
-              Completa tus datos para completar tu encomienda.
+              Indica quién envía, quién recibe y qué contiene la encomienda.
             </p>
             {privacyFeedback && (
               <p className="mt-3 rounded-xl border border-[#A3CF84] bg-[#E4ECE2] px-4 py-3 text-sm font-semibold text-[#3C5940]" role="status" aria-live="polite">
@@ -378,7 +354,7 @@ function RegistrarEnvioPage() {
             )}
             {hasPrefilledQuote && (
               <p className="mt-3 rounded-md border border-[#A3CF84]/60 bg-[#E4ECE2] px-3 py-2 text-sm font-semibold text-[#3C5940]">
-                Datos de cotizacion precargados desde el cotizador.
+                Revisa los datos que ingresaste al cotizar.
               </p>
             )}
           </div>
@@ -406,18 +382,14 @@ function RegistrarEnvioPage() {
             loading={loading}
             error={apiError}
             paymentMethod={paymentMethod}
-            paymentNotice={paymentNotice}
             onBack={() => setStep(1)}
             onConfirmAgency={handleCreatePreRegistration}
             onEdit={() => setStep(1)}
             onSelectPayment={(value) => {
               setPaymentMethod(value);
-              setPaymentNotice('');
               setApiError('');
             }}
             onDigitalApproved={handleDigitalApproved}
-            onDigitalError={handleDigitalError}
-            onDigitalPending={handleDigitalPending}
           />
         )}
         </div>

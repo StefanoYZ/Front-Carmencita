@@ -24,7 +24,7 @@ export const adminNavigationItems = [
     roles: ['ADMIN_GENERAL'],
   },
   {
-    label: 'Vista Developer',
+    label: 'Desarrollo',
     path: '/admin/developer',
     anyOf: [],
     roles: ['DEVELOPER'],
@@ -76,7 +76,7 @@ export function getAgencyNavigation(user, agencyId) {
   if (hasRole(user, ['AGENCY_ADMIN']) && Number(user.agency_id) !== Number(agencyId)) return [];
   const root = `/admin/agencias/${agencyId}`;
   return [
-    { label: 'Dashboard', path: root },
+    { label: 'Resumen', path: root },
     { label: 'Encomiendas', path: `${root}/encomiendas` },
     { label: 'Clientes', path: `${root}/clientes` },
     { label: 'Reclamos', path: `${root}/reclamos` },

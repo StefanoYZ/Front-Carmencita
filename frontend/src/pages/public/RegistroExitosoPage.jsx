@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FileText, Printer } from 'lucide-react';
+import { CircleAlert, CircleCheckBig, Printer, ReceiptText } from 'lucide-react';
 import PaymentConfirmationStep from '../../components/public/PaymentConfirmationStep.jsx';
+import { registrationFailure } from '../../components/payments/paymentResponse.js';
 import PackageBaseSelector from '../../components/common/PackageBaseSelector.jsx';
 import TrackingProgress from '../../components/public/TrackingProgress.jsx';
 import { getApiErrorMessage } from '../../services/apiClient.js';
-import { validatePackageBaseOrientation } from '../../utils/shipmentValidation.js';
+import { CONTENT_TYPE_LABELS, validatePackageBaseOrientation } from '../../utils/shipmentValidation.js';
 import { confirmarPreRegistro, confirmarRegistroPublico, getDocumentoPublico, getEtiquetaPdf } from '../../services/encomiendasService.js';
 import { generarPdfBetaDesdeEncomienda } from '../../services/sunatService.js';
 import { iniciarLogBoleta, finalizarLogBoleta } from '../../services/measurementLogsService.js';
@@ -16,7 +17,6 @@ import {
   readSessionJSON,
   writeSessionJSON,
 } from '../../utils/publicShipment.js';
-import checkIcon from '../../assets/icons/flecha-correcta.svg';
 
 export function RegistroExitosoContent({
   result,
@@ -36,7 +36,6 @@ export function RegistroExitosoContent({
     Boolean(autoPayOnline) && (result?.estado || 'PRE_REGISTRADA') === 'PRE_REGISTRADA' && Boolean(summary),
   );
   const [paymentMethod, setPaymentMethod] = useState('yape');
-  const [paymentNotice, setPaymentNotice] = useState('');
   const [paymentError, setPaymentError] = useState('');
   const [paymentLoading, setPaymentLoading] = useState(false);
   // Cara/base del paquete: algunos pre-registros (p. ej. los de CarmiBot) llegan
@@ -51,16 +50,10 @@ export function RegistroExitosoContent({
   const isPreRegistration = estado === 'PRE_REGISTRADA';
   const canPrintLabel = !isPreRegistration && Boolean(currentResult?.id);
   const documentToken = currentPayment?.response?.document_token;
-  const paymentLabel =
-    currentPayment?.method === 'yape'
-      ? 'Yape aprobado'
-      : currentPayment?.method === 'card'
-        ? 'Tarjeta aprobada'
-        : currentPayment?.method === 'qr'
-          ? 'QR aprobado'
-          : currentPayment?.method === 'pos'
-            ? 'POS aprobado'
-            : 'Pendiente en agencia';
+  const method = { yape: 'Yape', card: 'Tarjeta', qr: 'QR', pos: 'POS' }[currentPayment?.method];
+  const paymentLabel = currentPayment?.response?.simulated
+    ? `${method || 'Pago'} de prueba. No hubo cobro.`
+    : method ? `${method}: pago aprobado` : 'Pendiente en agencia';
 
   useEffect(() => {
     if (!clearOnUnmount) return undefined;
@@ -77,7 +70,7 @@ export function RegistroExitosoContent({
   const openPdfForPrint = async ({ type, loadingText, getPdf }) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      setPrintError('El navegador bloqueo la ventana de impresion. Habilita las ventanas emergentes e intenta nuevamente.');
+      setPrintError('El navegador bloqueó la impresión. Permite las ventanas emergentes y vuelve a intentarlo.');
       return;
     }
 
@@ -115,7 +108,7 @@ export function RegistroExitosoContent({
 
   const handlePrintReceipt = () => openPdfForPrint({
     type: 'receipt',
-    loadingText: 'Generando boleta electronica',
+    loadingText: 'Generando boleta electrónica',
     getPdf: async () => {
       const log = await iniciarLogBoleta({
         encomienda_id: currentResult.id,
@@ -140,7 +133,6 @@ export function RegistroExitosoContent({
     try {
       setPaymentLoading(true);
       setPaymentError('');
-      setPaymentNotice('');
       const confirmed = publicPortal
         ? await confirmarRegistroPublico(currentResult.id, baseOrientation, currentResult.registration_token, paymentResult?.document_token)
         : await confirmarPreRegistro(currentResult.id, baseOrientation || null);
@@ -159,13 +151,8 @@ export function RegistroExitosoContent({
       });
       onConfirmed?.({ result: confirmed, summary, payment: nextPayment });
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch (error) {
-      setPaymentError(
-        getApiErrorMessage(
-          error,
-          'El pago fue aprobado, pero no se pudo formalizar el pre-registro.',
-        ),
-      );
+    } catch {
+      setPaymentError(registrationFailure(paymentResult, code));
     } finally {
       setPaymentLoading(false);
     }
@@ -192,7 +179,7 @@ export function RegistroExitosoContent({
             <p className="text-xs font-black uppercase tracking-wide text-[#28A745]">Pago por internet</p>
             <h1 className="mt-1 text-2xl font-black text-[#212529]">Completa el pago de tu pre-registro</h1>
             <p className="mt-2 text-sm font-semibold leading-6 text-[#6C757D]">
-              Codigo {code || '-'}: si el pago queda aprobado, el envio pasara automaticamente a REGISTRADO.
+              Código {code || '-'}. Cuando recibamos la confirmación del pago, registraremos tu envío.
             </p>
           </div>
 
@@ -201,17 +188,16 @@ export function RegistroExitosoContent({
             loading={paymentLoading}
             error={paymentError}
             paymentMethod={paymentMethod}
-            paymentNotice={paymentNotice}
             allowedPaymentMethods={['yape', 'card']}
             encomiendaId={currentResult.id}
             paymentDisabled={needsBase || Boolean(baseOrientationError) || (publicPortal && !currentResult.registration_token)}
             paymentDisabledMessage={publicPortal && !currentResult.registration_token
               ? 'Esta sesión no permite pagar el pre-registro. Contacta con la agencia.'
-              : 'Selecciona la cara/base del paquete (en Datos de la encomienda) para habilitar el pago.'}
+              : 'Selecciona la base del paquete para habilitar el pago.'}
             extraSummaryNode={!isEnvelope ? (
               <section className="rounded-lg border border-[#A3CF84]/70 bg-white p-5 shadow-[0_14px_32px_rgba(33,37,41,0.07)]">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-black text-[#212529]">Cara / base del paquete</h3>
+                  <h3 className="text-lg font-black text-[#212529]">Base del paquete</h3>
                   {needsBase && (
                     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-black uppercase tracking-wide text-amber-700 ring-1 ring-amber-300">
                       Requerido
@@ -219,7 +205,7 @@ export function RegistroExitosoContent({
                   )}
                 </div>
                 <p className="mt-1 text-sm font-semibold leading-6 text-[#6C757D]">
-                  Indica sobre qué cara viajará apoyado el paquete para asegurar que llegue en buen estado.
+                  Elige la cara que debe quedar abajo.
                 </p>
                 <div className="mt-3">
                   <PackageBaseSelector
@@ -239,25 +225,16 @@ export function RegistroExitosoContent({
             onBack={() => {
               setPayingOnline(false);
               setPaymentError('');
-              setPaymentNotice('');
             }}
             onEdit={() => {
               setPayingOnline(false);
               setPaymentError('');
-              setPaymentNotice('');
             }}
             onSelectPayment={(value) => {
               setPaymentMethod(value);
               setPaymentError('');
-              setPaymentNotice('');
             }}
             onDigitalApproved={handleOnlineApproved}
-            onDigitalPending={(method) => {
-              setPaymentNotice(`Pago con ${method === 'yape' ? 'Yape' : 'tarjeta'} pendiente de validacion.`);
-            }}
-            onDigitalError={(method, error) => {
-              setPaymentError(error?.message || `No se pudo procesar el pago con ${method === 'yape' ? 'Yape' : 'tarjeta'}.`);
-            }}
           />
         </div>
       </section>
@@ -270,46 +247,41 @@ export function RegistroExitosoContent({
         <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
             <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#F8F9FA]">
-              <img src={checkIcon} alt="" className="h-8 w-8" />
+              {code ? <CircleCheckBig size={32} className="text-brand-green" aria-hidden="true" />
+                : <CircleAlert size={32} className="text-amber-600" aria-hidden="true" />}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-black uppercase text-[#28A745]">
-                {isPreRegistration ? 'Pre-registro generado' : 'Registro generado'}
-              </p>
               <h1 className="mt-2 text-3xl font-black text-[#212529]">
-                {isPreRegistration ? 'Tu pre-registro fue generado correctamente.' : 'Tu envio fue registrado correctamente.'}
+                {!code ? 'No encontramos el registro' : isPreRegistration ? 'Pre-registro creado' : 'Envío registrado'}
               </h1>
-              <p className="mt-3 max-w-2xl text-base leading-7 text-gray-600">
-                {isPreRegistration
-                  ? 'Puedes completar el pago en agencia o pagarlo por internet para formalizar el envio.'
-                  : 'El pago fue confirmado y el registro formal de la encomienda fue creado.'}
-              </p>
+              {code && <p className="mt-3 max-w-2xl text-base leading-7 text-gray-600">
+                {isPreRegistration ? 'Guarda este código para pagar en la agencia.' : 'Guarda este código para rastrear tu encomienda.'}
+              </p>}
 
               {code ? (
                 <div className="mt-6 rounded-lg border border-[#28A745]/30 bg-[#F8F9FA] p-5">
                   <p className="text-sm font-bold uppercase text-[#3C5940]">
-                    {isPreRegistration ? 'Codigo de pre-registro' : 'Codigo de encomienda'}
+                    {isPreRegistration ? 'Código de pre-registro' : 'Código de encomienda'}
                   </p>
                   <p className="mt-2 break-all text-4xl font-black text-[#212529]">{code}</p>
-                  <p className="mt-2 text-sm font-semibold text-[#3C5940]">Estado: {estado}</p>
                 </div>
               ) : (
                 <div className="mt-6 rounded-md border border-[#A3CF84] bg-[#F8F9FA] p-3 text-sm font-semibold text-[#3C5940]">
-                  No hay un codigo cargado en esta sesion. Genera el registro desde el formulario publico.
+                  No encontramos el código en esta sesión. Si ya pagaste, consulta con la agencia antes de repetir el registro.
                 </div>
               )}
             </div>
           </div>
 
-          <div className="mt-8 rounded-lg border border-gray-100 bg-gray-50 p-5">
+          {code && <div className="mt-8 rounded-lg border border-gray-100 bg-gray-50 p-5">
             <TrackingProgress estado={estado} />
-          </div>
+          </div>}
 
           {summary && (
             <div className="mt-6 grid gap-4 rounded-lg border border-gray-100 bg-gray-50 p-5 sm:grid-cols-2">
               <SummaryItem label="Ruta" value={`${summary.origen || '-'} - ${summary.destino || '-'}`} />
               <SummaryItem label="Destinatario" value={summary.destinatario_nombre} />
-              <SummaryItem label="Contenido" value={summary.tipo_contenido} />
+              <SummaryItem label="Contenido" value={CONTENT_TYPE_LABELS[summary.tipo_contenido] || summary.tipo_contenido} />
               <SummaryItem label="Pago" value={paymentLabel} />
             </div>
           )}
@@ -322,7 +294,7 @@ export function RegistroExitosoContent({
           {canPrintLabel && (!publicPortal || documentToken) && (
             <div className="mt-6 rounded-lg border border-[#A3CF84]/70 bg-[#E4ECE2] p-5">
               <div>
-                <p className="text-sm font-black uppercase text-[#3C5940]">Documentos del envio</p>
+                <p className="text-sm font-black uppercase text-[#3C5940]">Documentos del envío</p>
                 <p className="mt-1 text-sm font-semibold leading-6 text-[#6C757D]">
                   Imprime la etiqueta con QR para el paquete y la boleta del envío.
                 </p>
@@ -343,7 +315,7 @@ export function RegistroExitosoContent({
                   disabled={Boolean(printing)}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-[#3C5940] bg-white px-5 text-sm font-black text-[#3C5940] transition hover:-translate-y-0.5 hover:bg-[#F8F9FA] disabled:translate-y-0 disabled:cursor-wait disabled:opacity-65"
                 >
-                  <FileText size={19} />
+                <ReceiptText size={19} aria-hidden="true" />
                   {printing === 'receipt' ? 'Emitiendo boleta...' : 'Emitir e imprimir boleta'}
                 </button>
               </div>
@@ -363,7 +335,6 @@ export function RegistroExitosoContent({
                 onClick={() => {
                   setPayingOnline(true);
                   setPaymentError('');
-                  setPaymentNotice('');
                 }}
                 className="inline-flex min-h-12 items-center justify-center rounded-md bg-[#28A745] px-5 text-sm font-black text-white shadow-[0_10px_22px_rgba(40,167,69,0.22)] transition hover:-translate-y-0.5 hover:bg-[#3C5940]"
               >

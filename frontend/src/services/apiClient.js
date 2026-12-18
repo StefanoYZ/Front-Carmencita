@@ -8,43 +8,33 @@ export function getBackendBaseURL() {
   return apiBaseURL.replace(/\/api\/v1$/, '');
 }
 
-export function getApiErrorMessage(error, fallback = 'No se pudo completar la operacion.') {
+export function getApiErrorMessage(error, fallback = 'No pudimos completar la operación.') {
   if (!error?.response) {
     const message = error?.message || '';
     if (error?.code === 'ECONNABORTED' || message.toLowerCase().includes('timeout')) {
       return 'La solicitud tardó demasiado. Vuelve a intentarlo en un momento.';
     }
-    if (message.toLowerCase().includes('cors')) {
-      return 'Error CORS. Verifica la configuracion de origenes permitidos en FastAPI.';
-    }
-    return 'Backend no disponible. Verifica que FastAPI este encendido y que el puerto configurado sea correcto.';
+    return 'No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.';
   }
 
   const status = error.response.status;
   const payload = error.response.data;
-  const detail = Array.isArray(payload?.detail)
-    ? payload.detail.map((item) => item.msg || JSON.stringify(item)).join(' ')
-    : payload?.detail || payload?.message || payload?.mensaje;
-  const rawText = JSON.stringify(payload || {}).toLowerCase();
-
-  if (rawText.includes('lycet')) {
-    return detail || 'Lycet no disponible. Verifica que el servicio este levantado.';
-  }
-
-  if (rawText.includes('sunat_env') || rawText.includes('beta')) {
-    return detail || 'La configuracion SUNAT no permite esta operacion.';
-  }
+  if (status >= 500) return fallback;
+  const raw = payload?.detail || payload?.message || payload?.mensaje;
+  // FastAPI incluye el valor recibido y detalles internos junto al mensaje de validación.
+  const messages = Array.isArray(raw)
+    ? raw.filter((item) => item?.type === 'value_error').map((item) => item.msg)
+    : [raw];
+  const detail = [...new Set(messages
+    .filter((msg) => typeof msg === 'string' && !/^\s*(?:<|Not Found$|Internal Server Error$)/i.test(msg))
+    .map((msg) => msg.replace(/^Value error,\s*/i, '').trim()))].join(' ');
 
   if (status === 404) {
-    return detail || 'Endpoint no encontrado o recurso inexistente.';
+    return detail || 'No encontramos lo que buscas. Revisa los datos ingresados.';
   }
 
   if (status === 422) {
-    return detail || 'Error de validacion de FastAPI. Revisa los campos enviados.';
-  }
-
-  if (status >= 500) {
-    return detail || 'Error interno del backend.';
+    return detail || 'Revisa los datos del formulario antes de continuar.';
   }
 
   return detail || fallback;

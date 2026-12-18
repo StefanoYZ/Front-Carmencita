@@ -2,32 +2,20 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PackageBaseSelector from '../common/PackageBaseSelector.jsx';
 import { PUBLIC_QUOTE_STORAGE_KEY, quoteEstimateFromPublicQuote, writeSessionJSON } from '../../utils/publicShipment.js';
-import { sanitizeDecimal, validateDimension, validateShipmentNumericField, validateWeight } from '../../utils/shipmentValidation.js';
+import { sanitizeDecimal, validateDimension, validateShipmentNumericField } from '../../utils/shipmentValidation.js';
 import { getDestinos } from '../../services/destinosService.js';
 import {
   DEFAULT_LOCATION_NAMES,
   LOCATION_PROVINCES,
   getLocationOptionsByProvince,
 } from '../../utils/locationHierarchy.js';
-import locationIcon from '../../assets/icons/marcador-de-posicion.svg';
-import packageIcon from '../../assets/icons/paquete.svg';
+import { CircleDot, Mail, MapPin, Package, PackagePlus } from 'lucide-react';
 
 const greenPanel = 'rounded-lg bg-[#3C5940] p-4 shadow-[0_14px_28px_rgba(33,37,41,0.14)] ring-1 ring-[#A3CF84]/20';
 const selectClass =
   'h-11 w-full min-w-0 rounded-md border border-transparent bg-white px-3 py-0 text-sm font-bold text-[#212529] shadow-sm outline-none transition hover:border-[#A3CF84] focus:border-[#A3CF84] focus:ring-2 focus:ring-[#A3CF84]';
 const inputClass =
   'h-11 w-full min-w-0 rounded-md border border-[#A3CF84]/60 bg-white px-3 py-0 text-sm font-semibold text-[#212529] shadow-sm outline-none transition placeholder:text-[#6C757D]/70 hover:border-[#28A745]/60 focus:border-[#28A745] focus:ring-2 focus:ring-[#A3CF84]';
-
-function GreenIcon({ src, className = 'h-7 w-7' }) {
-  return (
-    <img
-      src={src}
-      alt=""
-      className={`object-contain ${className}`}
-      style={{ filter: 'invert(42%) sepia(70%) saturate(555%) hue-rotate(88deg) brightness(91%) contrast(86%)' }}
-    />
-  );
-}
 
 function SelectField({ label, name, value, onChange, options, placeholder = '' }) {
   return (
@@ -46,19 +34,6 @@ function SelectField({ label, name, value, onChange, options, placeholder = '' }
         })}
       </select>
     </label>
-  );
-}
-
-function RouteConnector() {
-  return (
-    <div className="min-w-0 rounded-lg border border-dashed border-[#A3CF84] bg-[#F8F9FA] px-4 py-2">
-      <div className="relative mx-auto flex h-14 w-full max-w-[440px] items-center justify-center">
-        <div className="absolute left-2 right-2 top-1/2 h-px -translate-y-1/2 border-t-2 border-dashed border-[#A3CF84]" />
-        <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-white text-2xl font-black text-[#28A745] shadow-sm ring-1 ring-[#A3CF84]/70">
-          &rarr;
-        </span>
-      </div>
-    </div>
   );
 }
 
@@ -136,8 +111,9 @@ function PublicQuoteCard() {
     // Valida el limite logico EN VIVO conforme el usuario escribe: peso y dimensiones
     // muestran su error apenas se supera la cota (o queda vacio), sin esperar a COTIZAR.
     setFieldErrors((current) => {
-      if (name === 'tipo' && nextValue === 'Sobres') {
-        return { ...current, largo: undefined, ancho: undefined, alto: undefined };
+      if (name === 'tipo') {
+        const peso = validateShipmentNumericField('peso', form.peso, { isEnvelope: nextValue === 'Sobres' });
+        return { peso };
       }
       if (!isNumericField) return { ...current, [name]: undefined };
       return { ...current, [name]: validateShipmentNumericField(name, nextValue, { isEnvelope }) || undefined };
@@ -182,14 +158,14 @@ function PublicQuoteCard() {
     }
 
     if (!isComplete) {
-      setError('Completa los detalles del envio para calcular el monto.');
+      setError('Completa los datos del envío para calcular el precio.');
       return;
     }
 
     // Validacion numerica por campo con la fuente unica (min > 0 y cota superior),
     // igual que registro publico, registro interno y cotizacion interna.
     const numericErrors = {};
-    const weightError = validateWeight(form.peso);
+    const weightError = validateShipmentNumericField('peso', form.peso, { isEnvelope });
     if (weightError) numericErrors.peso = weightError;
     if (!isEnvelope) {
       ['largo', 'ancho', 'alto'].forEach((field) => {
@@ -223,17 +199,17 @@ function PublicQuoteCard() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-black uppercase text-[#28A745]">Ruta referencial</p>
-          <h2 className="mt-1 text-2xl font-black text-[#212529] sm:text-3xl">Cotizador de envios</h2>
+          <h2 className="mt-1 text-2xl font-black text-[#212529] sm:text-3xl">Cotiza tu envío</h2>
         </div>
         <p className="max-w-sm text-sm font-semibold leading-6 text-[#6C757D]">
-          Calcula un monto estimado segun el origen y destino seleccionados.
+          Elige la ruta e ingresa los datos del envío.
         </p>
       </div>
 
       <div className="mt-6 grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="min-w-0">
           <div className="mb-3 flex items-center gap-2">
-            <GreenIcon src={locationIcon} className="h-8 w-8" />
+            <CircleDot size={32} className="text-brand-green" aria-hidden="true" />
             <h3 className="text-lg font-black text-[#212529]">1. Origen</h3>
           </div>
           <div className={`${greenPanel} grid gap-4`}>
@@ -254,7 +230,7 @@ function PublicQuoteCard() {
 
         <section className="min-w-0">
           <div className="mb-3 flex items-center gap-2">
-            <GreenIcon src={locationIcon} className="h-8 w-8" />
+            <MapPin size={32} className="text-brand-green" aria-hidden="true" />
             <h3 className="text-lg font-black text-[#212529]">2. Destino</h3>
           </div>
           <div className={`${greenPanel} grid gap-4`}>
@@ -273,20 +249,17 @@ function PublicQuoteCard() {
           </div>
         </section>
 
-        <div className="min-w-0 lg:col-span-2">
-          <RouteConnector />
-        </div>
-
         <div className="grid min-w-0 gap-5 lg:col-span-2 lg:grid-cols-[minmax(0,1fr)_270px] lg:items-start">
           <section className="min-w-0">
             <div className="mb-3 flex items-center gap-2">
-              <GreenIcon src={packageIcon} className="h-8 w-8" />
-              <h3 className="text-lg font-black text-[#212529]">3. Detalles del envio</h3>
+              {isEnvelope ? <Mail size={32} className="text-brand-green" aria-hidden="true" />
+                : <Package size={32} className="text-brand-green" aria-hidden="true" />}
+              <h3 className="text-lg font-black text-[#212529]">3. Detalles del envío</h3>
             </div>
             <form className="min-w-0 rounded-lg border border-[#A3CF84] bg-[#E4ECE2] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_10px_24px_rgba(60,89,64,0.10)] sm:p-5" onSubmit={calculateQuote}>
             <div className="grid min-w-0 gap-5 lg:grid-cols-2">
               <div className="min-w-0">
-                <p className="text-sm font-black text-[#3C5940]">Tipo de envio</p>
+                <p className="text-sm font-black text-[#3C5940]">Tipo de envío</p>
                 <div className="mt-3 grid gap-2">
                   {['Sobres', 'Paquetes'].map((type) => {
                     const selected = form.tipo === type;
@@ -322,7 +295,7 @@ function PublicQuoteCard() {
                       className="min-h-11 min-w-0 border-0 px-3 text-sm font-semibold text-[#212529] outline-none placeholder:text-[#6C757D]/70 focus:ring-2 focus:ring-inset focus:ring-[#A3CF84]"
                       inputMode="decimal"
                       name="peso"
-                      placeholder="Ingrese peso"
+                      placeholder="Ingresa el peso"
                       value={form.peso}
                       onChange={updateField}
                     />
@@ -362,7 +335,7 @@ function PublicQuoteCard() {
                   </div>
                   {dimensionsComplete && !form.orientacion_base && (
                     <p className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-xs font-bold text-red-600">
-                      Selecciona la cara del paquete en la parte inferior para continuar.
+                      Elige la base del paquete para continuar.
                     </p>
                   )}
                 </div>
@@ -417,8 +390,8 @@ function PublicQuoteCard() {
                 onClick={saveQuoteForRegistration}
                 className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-b from-[#28A745] to-[#1f8f3a] px-5 text-base font-black text-white shadow-[0_8px_20px_-6px_rgba(40,167,69,0.5)] transition hover:-translate-y-0.5 hover:from-[#2fb850] hover:to-[#3C5940]"
               >
-                <img src={packageIcon} alt="" className="h-7 w-7 brightness-0 invert" />
-                Registro de envio
+                <PackagePlus size={28} aria-hidden="true" />
+                Registrar este envío
               </Link>
             )}
           </aside>

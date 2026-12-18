@@ -1,10 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
 import { fileURLToPath } from 'url';
+import { existsSync } from 'node:fs';
 import path from 'path';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
-// El backend (FastAPI) vive en el repo hermano CarmencitaExpress.
-const backendDir = path.resolve(currentDir, '../../CarmencitaExpress');
+const siblingDir = path.resolve(currentDir, '../../CarmencitaExpress');
+const backendDir = process.env.CARMENCITA_BACKEND_DIR || (
+  existsSync(path.join(siblingDir, 'scripts/e2e_backend.py'))
+    ? siblingDir
+    : path.resolve(currentDir, '../../Carmencita/CarmencitaExpress-Backend')
+);
 const isWin = process.platform === 'win32';
 const backendPython = isWin ? '.venv\\Scripts\\python.exe' : '.venv/bin/python';
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';

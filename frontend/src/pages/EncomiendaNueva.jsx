@@ -11,7 +11,7 @@ function EncomiendaNueva() {
     <div className="space-y-6">
       <div>
         <h2 className="page-title">Nueva encomienda</h2>
-        <p className="page-subtitle">Registra la encomienda y procesa el pago. El codigo se genera automaticamente.</p>
+        <p className="page-subtitle">Registra la encomienda y procesa el pago. El sistema asignará el código.</p>
       </div>
       <RegistroPresencial agencyId={agencyId} />
     </div>

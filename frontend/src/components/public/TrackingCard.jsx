@@ -9,6 +9,7 @@ import {
   sanitizeTrackingCode,
 } from '../../utils/formatShipmentCode.js';
 import TrackingProgress from './TrackingProgress.jsx';
+import { statusLabel } from '../../utils/statusLabel.js';
 import searchIcon from '../../assets/icons/lupa.svg';
 import packageIcon from '../../assets/icons/paquete.svg';
 import locationIcon from '../../assets/icons/pin-de-ubicacion.svg';
@@ -34,13 +35,13 @@ function TrackingCard({ initialCode = '' }) {
   const searchByCode = async (cleanCode) => {
     if (!cleanCode) {
       setResult(null);
-      setMessage('Ingresa un codigo de envio.');
+      setMessage('Ingresa tu código de seguimiento.');
       return;
     }
 
     if (!isCompleteTrackingCode(cleanCode)) {
       setResult(null);
-      setMessage('Codigo invalido: debe ser una letra (L, M, X, J, V, S o D) seguida de 9 numeros. Ej: D000000001.');
+      setMessage('El código empieza con L, M, X, J, V, S o D y lleva 9 números. Ejemplo: D000000001.');
       return;
     }
 
@@ -53,11 +54,11 @@ function TrackingCard({ initialCode = '' }) {
     } catch (error) {
       setResult(null);
       if (error?.response?.status === 404) {
-        setMessage('No se encontro una encomienda con ese codigo.');
+        setMessage('No encontramos una encomienda con ese código. Revísalo e inténtalo de nuevo.');
       } else if (!error?.response) {
-        setMessage('No se pudo conectar con el servidor.');
+        setMessage('No pudimos conectar con el servicio. Revisa tu conexión.');
       } else {
-        setMessage('No se pudo consultar el rastreo en este momento.');
+        setMessage('No pudimos consultar tu envío. Inténtalo más tarde.');
       }
     } finally {
       setLoading(false);
@@ -83,7 +84,7 @@ function TrackingCard({ initialCode = '' }) {
         <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-brand-green/25 blur-3xl" />
         <h2 className="relative text-2xl font-black sm:text-3xl">Rastrea tu encomienda</h2>
         <p className="relative mt-2 max-w-xl text-sm font-semibold leading-6 text-[#F8F9FA] sm:text-base">
-          Ingresa tu codigo de envio y conoce el estado actual de tu encomienda.
+          Ingresa tu código de seguimiento para consultar el estado del envío.
         </p>
 
         <form className="mt-5 grid min-w-0 gap-2 rounded-lg bg-white p-2 sm:grid-cols-[minmax(0,1fr)_auto]" onSubmit={handleSubmit}>
@@ -95,6 +96,7 @@ function TrackingCard({ initialCode = '' }) {
               inputMode="text"
               maxLength={10}
               placeholder="Ejemplo: D000000001"
+              aria-label="Código de seguimiento"
             />
           </label>
           <button
@@ -124,7 +126,7 @@ function TrackingCard({ initialCode = '' }) {
             <div className="flex gap-3">
               <GreenIcon src={packageIcon} />
               <div className="min-w-0">
-                <p className="text-gray-500">Codigo</p>
+                <p className="text-gray-500">Código</p>
                 <p className="break-words font-black text-[#212529]">{formatShipmentCode(result.codigo_encomienda)}</p>
               </div>
             </div>
@@ -137,11 +139,11 @@ function TrackingCard({ initialCode = '' }) {
             </div>
             <div>
               <p className="text-gray-500">Estado actual</p>
-              <p className="font-black text-[#3C5940]">{result.estado || 'Sin estado'}</p>
+                <p className="font-black text-brand-dark">{statusLabel(result.estado)}</p>
             </div>
           </div>
         )}
-        {result && <Link to={`/reclamos?codigo=${encodeURIComponent(result.codigo_encomienda)}`} className="group mt-4 inline-flex min-h-9 items-center gap-2 rounded-lg border border-brand-green/40 bg-[#edf6e8] px-3 py-2 text-xs font-bold text-brand-dark transition hover:border-brand-green hover:bg-brand-lime/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-green"><MessageSquareWarning size={16} className="text-brand-green" aria-hidden="true" />¿Problemas con esta encomienda? Reclama aquí <ArrowRight size={14} className="text-brand-green transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></Link>}
+        {result && <Link to={`/reclamos?codigo=${encodeURIComponent(result.codigo_encomienda)}`} className="group mt-4 inline-flex min-h-9 items-center gap-2 rounded-lg border border-brand-green/40 bg-[#edf6e8] px-3 py-2 text-xs font-bold text-brand-dark transition hover:border-brand-green hover:bg-brand-lime/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-green"><MessageSquareWarning size={16} className="text-brand-green" aria-hidden="true" />Presentar un reclamo <ArrowRight size={14} className="text-brand-green transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></Link>}
       </div>
     </article>
   );

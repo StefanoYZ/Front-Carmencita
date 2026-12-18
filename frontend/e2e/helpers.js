@@ -9,6 +9,9 @@ export const destinations = [
 ];
 
 export async function mockCommonApi(page) {
+  await page.route('**/api/v1/encomiendas/aviso-privacidad', (route) => route.fulfill({
+    json: { version: 'qa', text: 'Aviso de privacidad de prueba.' },
+  }));
   await page.route('**/api/v1/destinos**', async (route) => {
     await route.fulfill({
       status: 200,
@@ -62,6 +65,18 @@ export const roleUsers = {
 
 // Intercepta /auth/login devolviendo el usuario indicado (sin tocar el backend).
 export async function mockLoginResponse(page, user) {
+  // El token de prueba solo sirve para el navegador. Simula las consultas de la pantalla inicial.
+  if (user.roles.includes('ADMIN_GENERAL')) {
+    await page.route('**/api/v1/agencias', (route) => route.fulfill({ json: [] }));
+    await page.route('**/api/v1/destinos**', (route) => route.fulfill({
+      json: destinations.map((nombre, index) => ({ id: index + 1, nombre, activo: true })),
+    }));
+  }
+  if (user.roles.includes('ESTIBA')) {
+    await page.route('**/api/v1/optimization/poc/scenario**', (route) => route.fulfill({
+      json: { packages: [], trucks: [] },
+    }));
+  }
   await page.route('**/api/v1/auth/login', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -88,8 +103,17 @@ export async function loginAs(page, user, { submitWithEnter = false } = {}) {
   }
 }
 
+export async function acceptPrivacyNotice(page) {
+  await page.getByLabel('Número de documento').first().focus();
+  const dialog = page.getByRole('dialog', { name: 'Uso de datos personales' });
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'He leído y continuar' }).click();
+  await expect(dialog).toBeHidden();
+}
+
 export async function fillShipmentForm(page) {
-  const documentInputs = page.getByLabel('Numero de documento');
+  await acceptPrivacyNotice(page);
+  const documentInputs = page.getByLabel('Número de documento');
   await documentInputs.nth(0).fill('70123456');
   await documentInputs.nth(0).blur();
   await documentInputs.nth(1).fill('70876543');
@@ -99,15 +123,15 @@ export async function fillShipmentForm(page) {
   await names.nth(0).fill('TEST QA REMITENTE');
   await names.nth(1).fill('TEST QA DESTINATARIO');
 
-  const phones = page.getByLabel('Telefono');
+  const phones = page.getByLabel('Teléfono');
   await phones.nth(0).fill('987654321');
   await phones.nth(1).fill('976543210');
 
-  const emails = page.getByLabel('Correo electronico');
+  const emails = page.getByLabel('Correo electrónico');
   await emails.nth(0).fill('remitente.qa@test.local');
   await emails.nth(1).fill('destinatario.qa@test.local');
 
-  const addresses = page.getByLabel('Direccion');
+  const addresses = page.getByLabel('Dirección');
   await addresses.nth(0).fill('Av. Pruebas 100');
   await addresses.nth(1).fill('Jr. Destino 200');
 
@@ -121,7 +145,7 @@ export async function fillShipmentForm(page) {
 
   await page.getByLabel('Tipo de contenido').selectOption('DOCUMENTOS');
   await page.getByLabel('Peso total (kg)').fill('1');
-  await page.getByLabel('Descripcion').fill('Documentos funcionales TEST QA');
+  await page.getByLabel('Descripción').fill('Documentos funcionales TEST QA');
 
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('Detalle de pago')).toBeVisible();

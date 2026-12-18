@@ -1,4 +1,6 @@
 import Badge from './Badge.jsx';
+import DeliveredIcon from './DeliveredIcon.jsx';
+import { statusLabel } from '../../utils/statusLabel.js';
 
 /**
  * Insignia de estado reutilizable. Mapea el estado del sistema a un color
@@ -15,6 +17,7 @@ const TONE_BY_STATE = {
   EN_ALMACEN: 'amber',
   EN_CARGA: 'amber',
   EN_TRANSITO: 'amber',
+  EN_DESTINO: 'green',
   EN_RUTA: 'amber',
   ENTREGADA: 'green',
   ANULADA: 'red',
@@ -32,9 +35,14 @@ const TONE_BY_STATE = {
   INACTIVO: 'gray',
 };
 
-export default function StatusBadge({ value, fallback = 'SIN ESTADO' }) {
+export default function StatusBadge({ value, fallback = 'Sin estado', tone }) {
   const key = String(value || '').trim().toUpperCase();
-  const tone = TONE_BY_STATE[key] || 'gray';
-  const label = key ? key.replace(/_/g, ' ') : fallback;
-  return <Badge tone={tone}>{label}</Badge>;
+  const label = key ? statusLabel(key) : fallback;
+  const delivered = key === 'ENTREGADA';
+  return (
+    <Badge tone={tone ?? TONE_BY_STATE[key] ?? 'gray'} dot={!delivered}>
+      {delivered && <DeliveredIcon size={15} />}
+      {label}
+    </Badge>
+  );
 }

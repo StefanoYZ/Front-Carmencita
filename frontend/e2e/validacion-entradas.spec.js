@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginAs, mockCommonApi, roleUsers } from './helpers.js';
+import { acceptPrivacyNotice, loginAs, mockCommonApi, roleUsers } from './helpers.js';
 
 // Evaluacion de la validacion de peso/dimensiones en CADA interfaz real que captura
 // esos datos. Verifica en las cuatro que: (a) el minimo (peso 0) se rechaza con
@@ -43,12 +43,16 @@ test('1. Cotizacion publica: peso 0 se bloquea por campo y no muestra tarifa', a
   await expect(page.getByText(/S\/ (?!0\.00)/)).toHaveCount(0);
 });
 
-test('1. Cotizacion publica: peso sobre el maximo se bloquea', async ({ page }) => {
+test('1. Cotización pública: un sobre de más de 1,5 kg no recibe tarifa', async ({ page }) => {
   await setupQuoteRoute(page);
-  await page.getByLabel('Peso total').fill('999999');
+  await page.getByLabel('Peso total').fill('1.6');
   await page.getByRole('button', { name: 'COTIZAR' }).click();
-  await expect(page.getByText(PESO_MAX)).toBeVisible();
+  await expect(page.getByText('Un sobre no puede pesar más de 1.5 kg.')).toBeVisible();
   await expect(page.getByText(/S\/ (?!0\.00)/)).toHaveCount(0);
+  await page.getByText('Paquetes', { exact: true }).click();
+  await expect(page.getByText(/Un sobre no puede pesar/)).toHaveCount(0);
+  await page.getByLabel('Peso total').fill('999999');
+  await expect(page.getByText(PESO_MAX)).toBeVisible();
 });
 
 test('1. Cotizacion publica: origen y destino iguales se bloquean', async ({ page }) => {
@@ -65,7 +69,7 @@ test('1. Cotizacion publica: origen y destino iguales se bloquean', async ({ pag
 test('1. Cotizacion publica: sobres no muestran medidas ni base 3D', async ({ page }) => {
   await setupQuoteRoute(page);
   await expect(page.getByText('Medidas del paquete (cm)')).toHaveCount(0);
-  await expect(page.getByText(/Geometria del paquete/i)).toHaveCount(0);
+  await expect(page.getByText(/Base del paquete/i)).toHaveCount(0);
   await page.getByLabel('Peso total').fill('1');
   await page.getByRole('button', { name: 'COTIZAR' }).click();
   await expect(page.getByText(/S\/ (?!0\.00)/)).toBeVisible();
@@ -74,6 +78,7 @@ test('1. Cotizacion publica: sobres no muestran medidas ni base 3D', async ({ pa
 // ─────────────── 2. Registro publico (/registrar-envio) ───────────────
 test('2. Registro publico: peso 0 se bloquea y no avanza a pago', async ({ page }) => {
   await page.goto('/registrar-envio', { waitUntil: 'domcontentloaded' });
+  await acceptPrivacyNotice(page);
   await page.getByLabel('Peso total (kg)').fill('0');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText(PESO_MIN)).toBeVisible();
@@ -82,6 +87,7 @@ test('2. Registro publico: peso 0 se bloquea y no avanza a pago', async ({ page 
 
 test('2. Registro publico: peso sobre el maximo se bloquea', async ({ page }) => {
   await page.goto('/registrar-envio', { waitUntil: 'domcontentloaded' });
+  await acceptPrivacyNotice(page);
   await page.getByLabel('Peso total (kg)').fill('999999');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText(PESO_MAX)).toBeVisible();
@@ -90,15 +96,17 @@ test('2. Registro publico: peso sobre el maximo se bloquea', async ({ page }) =>
 
 test('2. Registro publico: tipo de contenido incoherente bloquea el avance', async ({ page }) => {
   await page.goto('/registrar-envio', { waitUntil: 'domcontentloaded' });
+  await acceptPrivacyNotice(page);
   await page.getByLabel('Tipo de contenido').selectOption('ROPA');
-  await page.getByLabel('Descripcion').fill('refrigeradora');
+  await page.getByLabel('Descripción').fill('refrigeradora');
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByText(/no coincide con la descripcion/i)).toBeVisible();
+  await expect(page.getByText(/no coincide con la descripción/i)).toBeVisible();
   await expect(page.getByText('Detalle de pago')).toHaveCount(0);
 });
 
 test('2. Registro publico: origen y destino iguales bloquean el avance', async ({ page }) => {
   await page.goto('/registrar-envio', { waitUntil: 'domcontentloaded' });
+  await acceptPrivacyNotice(page);
   const origin = page.getByRole('group', { name: 'Origen' });
   await origin.getByLabel('Provincia').selectOption('Trujillo');
   await origin.getByLabel('Distrito').selectOption('Trujillo');
@@ -155,7 +163,8 @@ test('4. Registro admin: peso sobre el maximo se bloquea', async ({ page }) => {
 test.describe('Flujos ilogicos de UI', () => {
   test('el DNI descarta letras y se limita a 8 digitos', async ({ page }) => {
     await page.goto('/registrar-envio', { waitUntil: 'domcontentloaded' });
-    const dni = page.getByLabel('Numero de documento').first();
+    await acceptPrivacyNotice(page);
+    const dni = page.getByLabel('Número de documento').first();
     await dni.fill('AB12CD34EF56');           // mezcla de letras y digitos
     // El campo sanitiza a solo digitos y no supera 8 caracteres.
     await expect(dni).toHaveValue(/^\d{1,8}$/);
@@ -163,6 +172,6 @@ test.describe('Flujos ilogicos de UI', () => {
 
   test('el registro publico muestra la explicacion del siguiente paso', async ({ page }) => {
     await page.goto('/registrar-envio', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByText(/Siguiente paso.*metodo de pago/i)).toBeVisible();
+    await expect(page.getByText(/para revisar el envío y elegir cómo pagar/i)).toBeVisible();
   });
 });

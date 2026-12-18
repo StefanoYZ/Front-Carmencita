@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { acceptPrivacyNotice } from './helpers.js';
 
 // E2E full-stack: el frontend habla con el backend real (BD carmencita_e2e).
 // Solo se stubea RENIEC (identidad de terceros, fuera del alcance E2E).
@@ -21,7 +22,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function fillEnvelopeShipmentForm(page) {
-  const documentInputs = page.getByLabel('Numero de documento');
+  await acceptPrivacyNotice(page);
+  const documentInputs = page.getByLabel('Número de documento');
   await documentInputs.nth(0).fill('70123456');
   await documentInputs.nth(0).blur();
   await documentInputs.nth(1).fill('70876543');
@@ -31,15 +33,15 @@ async function fillEnvelopeShipmentForm(page) {
   await names.nth(0).fill('TEST QA REMITENTE');
   await names.nth(1).fill('TEST QA DESTINATARIO');
 
-  const phones = page.getByLabel('Telefono');
+  const phones = page.getByLabel('Teléfono');
   await phones.nth(0).fill('987654321');
   await phones.nth(1).fill('976543210');
 
-  const emails = page.getByLabel('Correo electronico');
+  const emails = page.getByLabel('Correo electrónico');
   await emails.nth(0).fill('remitente.qa@test.local');
   await emails.nth(1).fill('destinatario.qa@test.local');
 
-  const addresses = page.getByLabel('Direccion');
+  const addresses = page.getByLabel('Dirección');
   await addresses.nth(0).fill('Av. Pruebas 100');
   await addresses.nth(1).fill('Jr. Destino 200');
 
@@ -54,7 +56,7 @@ async function fillEnvelopeShipmentForm(page) {
   // DOCUMENTOS = sobre: la UI oculta fragilidad/medidas/base 3D a propósito.
   await page.getByLabel('Tipo de contenido').selectOption('DOCUMENTOS');
   await page.getByLabel('Peso total (kg)').fill('1');
-  await page.getByLabel('Descripcion').fill('Documentos de prueba E2E');
+  await page.getByLabel('Descripción').fill('Documentos de prueba E2E');
 
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('Detalle de pago')).toBeVisible();
@@ -62,7 +64,7 @@ async function fillEnvelopeShipmentForm(page) {
 
 test('landing navega, cotiza un sobre y habilita registro', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: /enviamos lo que/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /encomiendas entre Trujillo y Angasmarca/i })).toBeVisible();
   const servicesLink = page.getByRole('link', { name: 'Servicios' });
   if (await servicesLink.isVisible()) {
     await servicesLink.click();
@@ -84,7 +86,7 @@ test('landing navega, cotiza un sobre y habilita registro', async ({ page }) => 
   await page.getByRole('button', { name: 'COTIZAR' }).click();
 
   await expect(page.getByText(/S\/ (?!0\.00)/)).toBeVisible();
-  await expect(page.getByRole('link', { name: /registro de envio/i }).last()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Registrar este envío' })).toBeVisible();
 });
 
 test('registro por pago en agencia crea un pre-registro real', async ({ page }) => {
@@ -92,7 +94,7 @@ test('registro por pago en agencia crea un pre-registro real', async ({ page }) 
   await fillEnvelopeShipmentForm(page);
   await page.getByRole('button', { name: 'Crear pre-registro' }).click();
 
-  await expect(page.getByText('Tu pre-registro fue generado correctamente.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pre-registro creado' })).toBeVisible();
   // El código lo genera el backend real (no viene hardcodeado).
   await expect(page.getByText(CODE_RE).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /imprimir etiqueta/i })).toHaveCount(0);
@@ -100,16 +102,21 @@ test('registro por pago en agencia crea un pre-registro real', async ({ page }) 
 
 test('validaciones bloquean el avance y mantienen el layout', async ({ page }) => {
   await page.goto('/registrar-envio', { waitUntil: 'domcontentloaded' });
+  await acceptPrivacyNotice(page);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('Revisa los campos marcados antes de continuar.')).toBeVisible();
-  await expect(page.getByText('Confirmacion y pago')).toBeVisible();
+  await expect(page.getByText('Confirmación y pago')).toBeVisible();
   await expect(page.getByText('Detalle de pago')).toHaveCount(0);
 });
 
 test('tracking consulta un codigo real y muestra estado', async ({ page, request }) => {
+  const notice = await request.get(`${API}/encomiendas/aviso-privacidad`);
+  expect(notice.ok()).toBeTruthy();
   // Se crea una encomienda real vía API y luego se rastrea por la UI.
   const resp = await request.post(`${API}/encomiendas/pre-registro`, {
     data: {
+      aviso_privacidad_aceptado: true,
+      version_aviso_privacidad: (await notice.json()).version,
       remitente_tipo_documento: 'DNI',
       remitente_numero_documento: '70123456',
       remitente_nombre: 'E2E REMITENTE',
@@ -133,5 +140,5 @@ test('tracking consulta un codigo real y muestra estado', async ({ page, request
   await page.goto('/tracking', { waitUntil: 'domcontentloaded' });
   await page.getByPlaceholder(/Ejemplo:/i).fill(codigo);
   await page.getByRole('button', { name: 'Rastrear' }).click();
-  await expect(page.getByText(/PRE.?REGISTRADA/i).first()).toBeVisible();
+  await expect(page.getByText('Pendiente de pago')).toBeVisible();
 });

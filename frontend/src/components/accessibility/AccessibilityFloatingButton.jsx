@@ -104,10 +104,10 @@ export default function AccessibilityFloatingButton() {
           if (draggedRef.current) return;
           setOpen((value) => !value);
         }}
-        aria-label={isInternal ? 'Abrir menu de accesibilidad (se puede arrastrar para reubicar)' : 'Abrir menu de accesibilidad'}
+        aria-label={isInternal ? 'Abrir menú de accesibilidad. Arrastra el botón para moverlo.' : 'Abrir menú de accesibilidad'}
         aria-haspopup="dialog"
         aria-expanded={open}
-        title={isInternal ? 'Accesibilidad — arrastra para mover' : 'Accesibilidad'}
+        title={isInternal ? 'Arrastra para mover el botón de accesibilidad' : 'Accesibilidad'}
         initial={{ scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ delay: 1.1, type: 'spring', stiffness: 260, damping: 20 }}

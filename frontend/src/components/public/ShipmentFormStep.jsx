@@ -2,8 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import PackageBaseSelector from '../common/PackageBaseSelector.jsx';
 import FieldAlertBell from '../asistente/FieldAlertBell.jsx';
 import useCoherenceWarnings from '../../hooks/useCoherenceWarnings.js';
-import packageIcon from '../../assets/icons/paquete.svg';
-import userIcon from '../../assets/icons/cuenta.svg';
+import { Inbox, Mail, Package, Send } from 'lucide-react';
 import {
   LOCATION_PROVINCES,
   getLocationOptionsByProvince,
@@ -68,11 +67,11 @@ function ReniecMessage({ status }) {
   return <p className={`text-xs font-semibold ${toneClass}`}>{status.message}</p>;
 }
 
-function SectionTitle({ icon, title }) {
+function SectionTitle({ icon: Icon, title }) {
   return (
     <div className="mb-5 flex items-center gap-3 border-b border-gray-100 pb-4">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#28A745] to-[#1f6f37] shadow-[0_8px_18px_-8px_rgba(40,167,69,0.65)]">
-        <img src={icon} alt="" className="h-5 w-5 brightness-0 invert" />
+        <Icon size={20} className="text-white" aria-hidden="true" />
       </span>
       <h2 className="text-xl font-black text-[#212529]">{title}</h2>
     </div>
@@ -97,7 +96,7 @@ function PersonFields({ prefix, form, errors, onChange, onReniecLookup, reniecSt
 
       <div className="grid gap-1.5">
         <Field
-          label="Numero de documento"
+          label="Número de documento"
           required={requiredDocument}
           name={`${prefix}_numero_documento`}
           value={form[`${prefix}_numero_documento`]}
@@ -112,7 +111,7 @@ function PersonFields({ prefix, form, errors, onChange, onReniecLookup, reniecSt
           error={errors[`${prefix}_numero_documento`]}
           inputMode="numeric"
           maxLength={form[`${prefix}_tipo_documento`] === 'DNI' ? 8 : undefined}
-          placeholder={form[`${prefix}_tipo_documento`] === 'DNI' ? '8 digitos' : ''}
+          placeholder={form[`${prefix}_tipo_documento`] === 'DNI' ? '8 dígitos' : ''}
         />
         <ReniecMessage status={reniecStatus[prefix]} />
       </div>
@@ -128,7 +127,7 @@ function PersonFields({ prefix, form, errors, onChange, onReniecLookup, reniecSt
       />
 
       <Field
-        label="Telefono"
+        label="Teléfono"
         name={`${prefix}_telefono`}
         value={form[`${prefix}_telefono`]}
         onChange={onChange}
@@ -138,7 +137,7 @@ function PersonFields({ prefix, form, errors, onChange, onReniecLookup, reniecSt
       />
 
       <Field
-        label="Correo electronico"
+        label="Correo electrónico"
         name={`${prefix}_correo`}
         value={form[`${prefix}_correo`]}
         onChange={onChange}
@@ -147,7 +146,7 @@ function PersonFields({ prefix, form, errors, onChange, onReniecLookup, reniecSt
       />
 
       <Field
-        label="Direccion"
+        label="Dirección"
         name={`${prefix}_direccion`}
         value={form[`${prefix}_direccion`]}
         onChange={onChange}
@@ -231,7 +230,7 @@ function ShipmentFormStep({ form, errors, reniecStatus, locationOptions = [], or
     <form className="space-y-6" onSubmit={onSubmit}>
       <div className="grid min-w-0 gap-6 xl:grid-cols-2">
         <section className="min-w-0 rounded-2xl border border-[#A3CF84]/70 bg-white p-5 shadow-[0_1px_2px_rgba(33,37,41,0.04),0_16px_38px_-18px_rgba(33,37,41,0.22)] sm:p-6">
-          <SectionTitle icon={userIcon} title="¿Quién envía?" />
+          <SectionTitle icon={Send} title="¿Quién envía?" />
           <PersonFields
             prefix="remitente"
             form={form}
@@ -244,7 +243,7 @@ function ShipmentFormStep({ form, errors, reniecStatus, locationOptions = [], or
         </section>
 
         <section className="min-w-0 rounded-2xl border border-[#A3CF84]/70 bg-white p-5 shadow-[0_1px_2px_rgba(33,37,41,0.04),0_16px_38px_-18px_rgba(33,37,41,0.22)] sm:p-6">
-          <SectionTitle icon={userIcon} title="¿Quién recibe?" />
+          <SectionTitle icon={Inbox} title="¿Quién recibe?" />
           <PersonFields
             prefix="destinatario"
             form={form}
@@ -257,7 +256,7 @@ function ShipmentFormStep({ form, errors, reniecStatus, locationOptions = [], or
       </div>
 
       <section className="min-w-0 rounded-2xl border border-[#A3CF84]/60 bg-gradient-to-b from-[#F4F8F1] to-white p-5 shadow-[0_1px_2px_rgba(33,37,41,0.04),0_16px_38px_-18px_rgba(33,37,41,0.22)] sm:p-6">
-        <SectionTitle icon={packageIcon} title="Datos de la encomienda" />
+        <SectionTitle icon={form.tipo_contenido === 'DOCUMENTOS' ? Mail : Package} title="Datos de la encomienda" />
         <div className="grid min-w-0 items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
           <LocationField label="Origen" required name="origen" value={form.origen} onChange={onChange} error={errors.origen} options={originOptions} />
           <LocationField label="Destino" required name="destino" value={form.destino} onChange={onChange} error={errors.destino} options={locationOptions} />
@@ -265,8 +264,8 @@ function ShipmentFormStep({ form, errors, reniecStatus, locationOptions = [], or
             <option value="">Seleccionar</option>
             <option value="DOCUMENTOS">Documentos</option>
             <option value="ROPA">Ropa</option>
-            <option value="ELECTRONICOS">Electronicos</option>
-            <option value="ELECTRODOMESTICOS">Electrodomesticos</option>
+            <option value="ELECTRONICOS">Electrónicos</option>
+            <option value="ELECTRODOMESTICOS">Electrodomésticos</option>
             <option value="ALIMENTOS">Alimentos</option>
             <option value="OTROS">Otros</option>
           </Field>
@@ -287,14 +286,14 @@ function ShipmentFormStep({ form, errors, reniecStatus, locationOptions = [], or
             </>
           )}
           <label className="grid gap-1.5 md:col-span-2 xl:col-span-4">
-            <span className="text-sm font-black text-[#3C5940]">Descripcion<span className="text-red-600" aria-hidden="true"> *</span></span>
+            <span className="text-sm font-black text-[#3C5940]">Descripción<span className="text-red-600" aria-hidden="true"> *</span></span>
             <div className="relative">
               <textarea
                 className={`${inputClass} min-h-28 resize-y`}
                 name="descripcion"
                 value={form.descripcion}
                 onChange={onChange}
-                placeholder="Describe brevemente el contenido de la encomienda"
+                placeholder="Ejemplo: dos casacas de lana"
               />
               <FieldAlertBell warning={coherenceWarnings.descripcion} label="Descripción" mode={alertMode} />
             </div>
@@ -322,8 +321,7 @@ function ShipmentFormStep({ form, errors, reniecStatus, locationOptions = [], or
 
       {/* Explicacion del siguiente paso: que hara el boton Continuar. */}
       <p className="mt-4 rounded-md border border-[#A3CF84]/60 bg-[#F4F8F1] px-4 py-3 text-sm font-semibold text-[#3C5940]">
-        Siguiente paso: al presionar <strong>Continuar</strong> revisaras el resumen del envio y elegiras
-        el metodo de pago para confirmar la encomienda.
+        Pulsa <strong>Continuar</strong> para revisar el envío y elegir cómo pagar.
       </p>
 
       <div className="sticky bottom-3 z-20 mt-3 flex flex-col-reverse gap-3 rounded-2xl border border-[#A3CF84]/70 bg-white/90 p-3 shadow-[0_16px_40px_-16px_rgba(33,37,41,0.3)] backdrop-blur sm:flex-row sm:justify-end">

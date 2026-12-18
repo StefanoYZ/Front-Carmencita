@@ -120,9 +120,9 @@ function PackageBaseSelector({
     <section className="mt-5 border-t border-[#A3CF84]/60 pt-5">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h4 className="text-base font-black text-[#212529]">Geometria del paquete</h4>
+          <h4 className="text-base font-black text-[#212529]">Base del paquete</h4>
           <p className="mt-1 text-sm font-semibold text-[#6C757D]">
-            Haz clic en la cara que ira apoyada hacia abajo.
+            Elige la cara sobre la que viajará el paquete.
           </p>
         </div>
         {selected && (
@@ -161,7 +161,7 @@ function PackageBaseSelector({
           </Canvas>
           {!hasDimensions && (
             <div className="pointer-events-none absolute inset-x-3 bottom-3 rounded-md bg-white/95 px-3 py-2 text-center text-xs font-bold text-[#6C757D] shadow-sm">
-              Ingresa largo, ancho y alto para formar el prisma a escala.
+              Ingresa el largo, el ancho y el alto para ver el paquete a escala.
             </div>
           )}
         </div>
@@ -188,8 +188,8 @@ function PackageBaseSelector({
             <p className="text-xs font-black uppercase text-[#E4ECE2]">Rotaciones permitidas</p>
             <p className="mt-2 text-sm font-semibold leading-5">
               {selected
-                ? `El algoritmo probara dos giros horizontales manteniendo ${selected.label} como base.`
-                : 'Selecciona una cara para definir como se apoyara el paquete.'}
+                ? `El paquete puede girar sin cambiar de base (${selected.label}).`
+                : 'Elige una cara para ver cómo quedará el paquete.'}
             </p>
           </div>
         </div>

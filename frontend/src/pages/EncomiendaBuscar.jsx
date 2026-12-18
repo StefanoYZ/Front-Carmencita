@@ -27,7 +27,7 @@ function EncomiendaBuscar() {
       const code = parseShipmentCode(codigo);
       setResult(agencyId ? await findAgencyShipment(agencyId, code) : await getEncomiendaByCodigo(code));
     } catch (searchError) {
-      setError(getApiErrorMessage(searchError, 'No se encontro la encomienda solicitada.'));
+      setError(getApiErrorMessage(searchError, 'No encontramos la encomienda. Revisa el código.'));
     } finally {
       setLoading(false);
     }
@@ -37,7 +37,7 @@ function EncomiendaBuscar() {
     <div className="space-y-6">
       <div>
         <h2 className="page-title">Buscar encomienda</h2>
-        <p className="page-subtitle">Busca por codigo generado por el backend, por ejemplo D000000001.</p>
+        <p className="page-subtitle">Ingresa el código de seguimiento. Por ejemplo: D000000001.</p>
       </div>
 
       {error && <Alert tone="error">{error}</Alert>}
@@ -45,7 +45,7 @@ function EncomiendaBuscar() {
       <Card>
         <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={handleSubmit}>
           <div className="flex-1">
-            <Input label="Codigo de encomienda" value={codigo} onChange={(event) => setCodigo(event.target.value)} required />
+            <Input label="Código de encomienda" value={codigo} onChange={(event) => setCodigo(event.target.value)} required />
           </div>
           <Button type="submit" disabled={loading}>{loading ? 'Buscando...' : 'Buscar'}</Button>
         </form>

@@ -151,12 +151,12 @@ export function sanitizeEncomiendaField(name, value, form) {
 export function validateEncomiendaFormFields(form, { includeEstado = false } = {}) {
   const errors = {};
   const requiredFields = [
-    ['remitente_numero_documento', 'Documento del remitente es obligatorio.'],
-    ['remitente_nombre', 'Nombre del remitente es obligatorio.'],
-    ['destinatario_nombre', 'Nombre del destinatario es obligatorio.'],
-    ['origen', 'Origen es obligatorio.'],
-    ['destino', 'Destino es obligatorio.'],
-    ['descripcion', 'Descripcion es obligatoria.'],
+    ['remitente_numero_documento', 'Ingresa el documento del remitente.'],
+    ['remitente_nombre', 'Ingresa el nombre del remitente.'],
+    ['destinatario_nombre', 'Ingresa el nombre del destinatario.'],
+    ['origen', 'Elige el origen.'],
+    ['destino', 'Elige el destino.'],
+    ['descripcion', 'Describe el contenido del envío.'],
   ];
 
   requiredFields.forEach(([field, message]) => {
@@ -207,7 +207,7 @@ export function validateEncomiendaFormFields(form, { includeEstado = false } = {
     const fragilityError = validateFragility(form.fragilidad);
     if (fragilityError) errors.fragilidad = fragilityError;
     if (!String(form.orientacion_base || '').trim()) {
-      errors.orientacion_base = 'Selecciona la cara que ira hacia abajo.';
+      errors.orientacion_base = 'Elige la cara que servirá de base.';
     } else {
       const orientationError = validatePackageBaseOrientation({
         contentType: form.tipo_contenido,
@@ -223,7 +223,7 @@ export function validateEncomiendaFormFields(form, { includeEstado = false } = {
   }
 
   if (includeEstado && !ESTADOS_ENCOMIENDA.includes(form.estado)) {
-    errors.estado = 'El estado seleccionado no es valido.';
+    errors.estado = 'Elige un estado válido.';
   }
 
   return errors;

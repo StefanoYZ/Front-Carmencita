@@ -28,7 +28,7 @@ describe('shipmentValidation', () => {
   it('valida DNI peruano', () => {
     expect(validateDocumentNumber('DNI', '12345678')).toBe('');
     expect(validateDocumentNumber('DNI', '1234567')).toContain('8');
-    expect(validateDocumentNumber('DNI', '1234ABCD')).toContain('numeros');
+    expect(validateDocumentNumber('DNI', '1234ABCD')).toContain('números');
   });
 
   it('valida telefono, correo y positivos', () => {
@@ -44,8 +44,8 @@ describe('shipmentValidation', () => {
   describe('limites min/max de peso y dimensiones', () => {
     it('peso: rechaza 0, negativo, no numerico y sobre el maximo; acepta limites', () => {
       expect(validateWeight('0')).toContain('mayor a 0');
-      expect(validateWeight('-1')).toContain('numeros');
-      expect(validateWeight('abc')).toContain('numeros');
+      expect(validateWeight('-1')).toContain('números');
+      expect(validateWeight('abc')).toContain('números');
       expect(validateWeight('0.01')).toBe('');                 // limite inferior valido
       expect(validateWeight(String(MAX_WEIGHT_KG))).toBe('');   // limite superior valido
       expect(validateWeight(String(MAX_WEIGHT_KG + 0.01))).toContain('no debe superar');
@@ -186,21 +186,21 @@ describe('shipmentValidation', () => {
     });
 
     const invalidCases = [
-      ['ROPA', 'refrigeradora nueva', 'Electrodomesticos'],
-      ['ALIMENTOS', 'televisor de 32 pulgadas', 'Electronicos'],
+      ['ROPA', 'refrigeradora nueva', 'Electrodomésticos'],
+      ['ALIMENTOS', 'televisor de 32 pulgadas', 'Electrónicos'],
       ['DOCUMENTOS', 'saco de arroz', 'Alimentos'],
-      ['ROPA', 'olla arrocera', 'Electrodomesticos'],
+      ['ROPA', 'olla arrocera', 'Electrodomésticos'],
       ['DOCUMENTOS', 'pantalones y casacas', 'Ropa'],
       ['ELECTRODOMESTICOS', 'papeles de contrato', 'Documentos'],
-      ['ALIMENTOS', 'celular y audifonos', 'Electronicos'],
+      ['ALIMENTOS', 'celular y audifonos', 'Electrónicos'],
       ['ELECTRONICOS', 'canasta de verduras', 'Alimentos'],
-      ['ROPA', 'microondas pequeno', 'Electrodomesticos'],
+      ['ROPA', 'microondas pequeno', 'Electrodomésticos'],
       ['DOCUMENTOS', 'zapatillas deportivas', 'Ropa'],
-      ['ALIMENTOS', 'monitor de computadora', 'Electronicos'],
+      ['ALIMENTOS', 'monitor de computadora', 'Electrónicos'],
       ['ELECTRODOMESTICOS', 'folder con boletas', 'Documentos'],
-      ['DOCUMENTOS', 'licuadora y tostadora', 'Electrodomesticos'],
+      ['DOCUMENTOS', 'licuadora y tostadora', 'Electrodomésticos'],
       ['ROPA', 'conservas y galletas', 'Alimentos'],
-      ['ALIMENTOS', 'router inalambrico', 'Electronicos'],
+      ['ALIMENTOS', 'router inalambrico', 'Electrónicos'],
     ];
 
     it.each(invalidCases)(

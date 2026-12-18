@@ -43,7 +43,7 @@ export default function AssistantInput({ value, onChange, onSend, disabled = fal
         onKeyDown={handleKeyDown}
         disabled={disabled}
         aria-label="Escribe tu mensaje para CarmiBot"
-        placeholder="Escribe tu mensaje... (Enter para enviar)"
+        placeholder="Escribe un mensaje"
         className="flex-1 resize-none overflow-y-auto rounded-lg border border-[#A3CF84] bg-white px-3 py-2 text-sm font-semibold text-[#212529] outline-none transition placeholder:text-[#6C757D]/60 focus:border-[#28A745] focus:ring-2 focus:ring-[#A3CF84] disabled:cursor-not-allowed disabled:opacity-60"
         style={{ maxHeight: '100px', minHeight: '38px' }}
       />

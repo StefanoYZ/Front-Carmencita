@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { loginAs, mockCommonApi, roleUsers } from './helpers.js';
+import { acceptPrivacyNotice, loginAs, mockCommonApi, roleUsers } from './helpers.js';
 
 // Verificacion masiva de extremo a extremo: las TRES interfaces que reutilizan el
 // registro (publica, secretaria y admin) deben rechazar los MISMOS datos ilogicos.
 // Se parametriza la misma bateria sobre cada interfaz para garantizar consistencia.
 
 const PESO_MIN = 'El peso debe ser mayor a 0.';
-const PESO_MAX = /no debe superar 5470 kg/i;
+const PESO_MAX = /Un sobre no puede pesar más de 1\.5 kg/i;
 
 async function stubReniec(page) {
   await page.route('**/api/v1/reniec/*', (route) => route.fulfill({
@@ -32,6 +32,7 @@ const INTERFACES = [
     async open(page) {
       await stubReniec(page);
       await page.goto('/registrar-envio', { waitUntil: 'domcontentloaded' });
+      await acceptPrivacyNotice(page);
     },
   },
   {
@@ -62,14 +63,14 @@ async function fillEnvelope(page, overrides = {}) {
     destProvincia: 'Santiago de Chuco', destDistrito: 'Angasmarca',
     ...overrides,
   };
-  const docs = page.getByLabel('Numero de documento');
+  const docs = page.getByLabel('Número de documento');
   await docs.nth(0).fill(v.remDoc);
   await docs.nth(0).blur();
   await docs.nth(1).fill(v.desDoc);
   const nombres = page.getByLabel('Nombre completo');
   await nombres.nth(0).fill(v.remNombre);
   await nombres.nth(1).fill(v.desNombre);
-  const tels = page.getByLabel('Telefono');
+  const tels = page.getByLabel('Teléfono');
   if (v.remTel) await tels.nth(0).fill(v.remTel);
   if (v.desTel) await tels.nth(1).fill(v.desTel);
 
@@ -82,7 +83,7 @@ async function fillEnvelope(page, overrides = {}) {
 
   await page.getByLabel('Tipo de contenido').selectOption('DOCUMENTOS');
   await page.getByLabel('Peso total (kg)').fill(v.peso);
-  await page.getByLabel('Descripcion').fill(v.descripcion);
+  await page.getByLabel('Descripción').fill(v.descripcion);
 }
 
 async function continuarYBloqueado(page, mensaje) {
@@ -124,6 +125,7 @@ for (const iface of INTERFACES) {
 test('misma persona (mismo DNI) permite mismo celular y avanza a pago — publica', async ({ page }) => {
   await stubReniec(page);
   await page.goto('/registrar-envio', { waitUntil: 'domcontentloaded' });
+  await acceptPrivacyNotice(page);
   await fillEnvelope(page, { desDoc: '70123456', desTel: '987654321' });
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText(/mismo celular/i)).toHaveCount(0);

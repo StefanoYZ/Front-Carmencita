@@ -92,9 +92,9 @@ function EncomiendaEditar() {
       const updated = await updateEncomienda(id, buildEncomiendaPayload(form));
       setEncomienda(updated);
       setForm(normalizeEncomiendaForForm(updated));
-      setMessage('Encomienda actualizada correctamente.');
+      setMessage('Cambios guardados.');
     } catch (updateError) {
-      setError(getApiErrorMessage(updateError, 'Error al actualizar la encomienda.'));
+      setError(getApiErrorMessage(updateError, 'No pudimos guardar los cambios. Revisa los datos del envío.'));
     } finally {
       setLoading('');
     }
@@ -105,7 +105,7 @@ function EncomiendaEditar() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="page-title">Editar encomienda</h2>
-          <p className="page-subtitle">Actualiza datos permitidos. El codigo no se puede modificar.</p>
+          <p className="page-subtitle">Puedes corregir los datos del envío. El código es permanente.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to={`${listPath}/${id}`}><Button variant="secondary">Ver detalle</Button></Link>

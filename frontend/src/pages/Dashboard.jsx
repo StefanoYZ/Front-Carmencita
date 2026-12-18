@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CheckCircle2, ClipboardList, Package, Truck } from 'lucide-react';
+import { ArrowUpRight, ClipboardPenLine, Clock3, Package } from 'lucide-react';
+import DeliveredIcon from '../components/common/DeliveredIcon.jsx';
 import { getAllowedNavigation } from '../auth/accessControl.js';
 import Alert from '../components/common/Alert.jsx';
-import Badge from '../components/common/Badge.jsx';
+import StatusBadge from '../components/common/StatusBadge.jsx';
 import Card from '../components/common/Card.jsx';
 import Loader from '../components/common/Loader.jsx';
 import DataTable from '../components/tables/DataTable.jsx';
@@ -14,14 +15,14 @@ import { getAgencyDashboard } from '../services/agenciasService.js';
 import { userRoleLabels } from '../utils/roleLabels.js';
 
 const columns = [
-  { header: 'Codigo', accessor: 'codigo_encomienda' },
+  { header: 'Código', accessor: 'codigo_encomienda' },
   { header: 'Destinatario', accessor: 'destinatario_nombre' },
   { header: 'Destino', accessor: 'destino' },
   { header: 'Peso', accessor: 'peso_kg', cell: (row) => `${row.peso_kg || '-'} kg` },
   {
     header: 'Estado',
     accessor: 'estado',
-    cell: (row) => <Badge tone={row.estado === 'ENTREGADA' ? 'green' : row.estado === 'ANULADA' ? 'gray' : 'amber'}>{row.estado}</Badge>,
+    cell: (row) => <StatusBadge value={row.estado} tone={row.estado === 'ENTREGADA' ? 'green' : row.estado === 'ANULADA' ? 'gray' : 'amber'} />,
   },
 ];
 
@@ -69,7 +70,7 @@ function Dashboard({ agencyId, agencyName }) {
           setShipments(await getEncomiendas());
         }
       } catch (error) {
-        setShipmentsError(getApiErrorMessage(error, 'No se pudo cargar las ultimas encomiendas.'));
+        setShipmentsError(getApiErrorMessage(error, 'No pudimos cargar los últimos envíos. Actualiza la página.'));
       } finally {
         setLoadingShipments(false);
       }
@@ -85,9 +86,9 @@ function Dashboard({ agencyId, agencyName }) {
     const preRegistered = agencySummary?.status_counts?.PRE_REGISTRADA ?? shipments.filter((shipment) => shipment.estado === 'PRE_REGISTRADA').length;
     return [
       { label: 'Encomiendas totales', value: agencySummary?.total_shipments ?? shipments.length, accent: 'bg-brand-green', icon: Package, ring: 'from-brand-green/15 to-brand-green/5 text-brand-green' },
-      { label: 'En proceso', value: active, accent: 'bg-brand-dark', icon: Truck, ring: 'from-brand-dark/15 to-brand-dark/5 text-brand-dark' },
-      { label: 'Entregadas', value: delivered, accent: 'bg-brand-lime', icon: CheckCircle2, ring: 'from-brand-lime/30 to-brand-lime/10 text-brand-dark' },
-      { label: 'Pre-registros', value: preRegistered, accent: 'bg-brand-gray', icon: ClipboardList, ring: 'from-brand-gray/15 to-brand-gray/5 text-brand-gray' },
+      { label: 'En proceso', value: active, accent: 'bg-brand-dark', icon: Clock3, ring: 'from-brand-dark/15 to-brand-dark/5 text-brand-dark' },
+      { label: 'Entregadas', value: delivered, accent: 'bg-brand-lime', icon: DeliveredIcon, ring: 'from-brand-lime/30 to-brand-lime/10 text-brand-dark' },
+      { label: 'Pre-registros', value: preRegistered, accent: 'bg-brand-gray', icon: ClipboardPenLine, ring: 'from-brand-gray/15 to-brand-gray/5 text-brand-gray' },
     ];
   }, [shipments, agencySummary]);
   const statusDistribution = useMemo(() => {
@@ -139,7 +140,7 @@ function Dashboard({ agencyId, agencyName }) {
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em] text-brand-lime">Panel operativo</p>
-            <h2 className="mt-1.5 text-3xl font-black tracking-tight text-white">Dashboard</h2>
+            <h2 className="mt-1.5 text-3xl font-black tracking-tight text-white">Resumen</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-white/75">
                Resumen operativo de {agencyName || user?.full_name || user?.username || 'usuario interno'}.
             </p>
@@ -175,7 +176,7 @@ function Dashboard({ agencyId, agencyName }) {
         <Card>
           <div>
             <h3 className="text-lg font-black text-brand-black">Encomiendas por estado</h3>
-            <p className="mt-1 text-sm text-brand-gray">Distribucion operativa de los registros actuales.</p>
+            <p className="mt-1 text-sm text-brand-gray">Consulta cuántas encomiendas hay en cada estado.</p>
           </div>
           <div className="mt-6 space-y-4">
             {statusDistribution.groups.map((group) => (
@@ -193,7 +194,7 @@ function Dashboard({ agencyId, agencyName }) {
           </div>
         </Card>
         <Card>
-          <h3 className="text-lg font-black text-brand-black">Distribucion porcentual</h3>
+          <h3 className="text-lg font-black text-brand-black">Distribución porcentual</h3>
           <div className="mt-5 flex items-center justify-center gap-7">
             <div
               className="grid h-36 w-36 shrink-0 place-items-center rounded-full"
@@ -220,8 +221,8 @@ function Dashboard({ agencyId, agencyName }) {
 
       <Card>
         <div>
-          <h3 className="text-lg font-black text-brand-black">Modulos disponibles</h3>
-          <p className="mt-1 text-sm text-brand-gray">Accesos habilitados para tu rol.</p>
+          <h3 className="text-lg font-black text-brand-black">Módulos disponibles</h3>
+          <p className="mt-1 text-sm text-brand-gray">Elige una sección.</p>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {allowedLinks.map((item) => (
@@ -232,7 +233,7 @@ function Dashboard({ agencyId, agencyName }) {
             >
               <span>
                 <span className="block">{item.label}</span>
-                <span className="mt-2 block text-xs font-semibold text-brand-gray group-hover:text-brand-dark">Abrir modulo</span>
+                <span className="mt-2 block text-xs font-semibold text-brand-gray group-hover:text-brand-dark">Abrir módulo</span>
               </span>
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-brand-gray shadow-sm transition group-hover:bg-brand-green group-hover:text-white">
                 <ArrowUpRight size={17} />
@@ -244,14 +245,14 @@ function Dashboard({ agencyId, agencyName }) {
 
       <Card>
         <div className="mb-4">
-          <h3 className="text-lg font-black text-brand-black">Ultimas encomiendas</h3>
-          <p className="mt-1 text-sm text-brand-gray">Movimientos recientes registrados en el sistema.</p>
+          <h3 className="text-lg font-black text-brand-black">Últimas encomiendas</h3>
+          <p className="mt-1 text-sm text-brand-gray">Revisa los envíos más recientes.</p>
         </div>
         {shipmentsError && <Alert tone="error">{shipmentsError}</Alert>}
         {loadingShipments ? (
-          <Loader label="Cargando ultimas encomiendas..." />
+          <Loader label="Cargando últimas encomiendas..." />
         ) : (
-          <DataTable columns={columns} data={latestShipments} emptyMessage="Aun no hay encomiendas registradas." caption="Ultimas encomiendas registradas en el sistema" />
+          <DataTable columns={columns} data={latestShipments} emptyMessage="Aún no hay encomiendas registradas." caption="Últimas encomiendas registradas en el sistema" />
         )}
       </Card>
     </div>

@@ -9,11 +9,11 @@ export const MAX_DIMENSION_CM = 491;
 // Un sobre (DOCUMENTOS) no puede pesar mas de 1.5 kg; por encima es un paquete.
 export const MAX_ENVELOPE_WEIGHT_KG = 1.5;
 
-const CONTENT_TYPE_LABELS = {
+export const CONTENT_TYPE_LABELS = {
   DOCUMENTOS: 'Documentos',
   ROPA: 'Ropa',
-  ELECTRONICOS: 'Electronicos',
-  ELECTRODOMESTICOS: 'Electrodomesticos',
+  ELECTRONICOS: 'Electrónicos',
+  ELECTRODOMESTICOS: 'Electrodomésticos',
   ALIMENTOS: 'Alimentos',
   OTROS: 'Otros',
 };
@@ -90,31 +90,31 @@ export function validateDocumentNumber(documentType, documentNumber, label = 'DN
 
   if (!value) return 'El documento es obligatorio.';
   if (type !== 'DNI') return '';
-  if (!/^\d+$/.test(value)) return 'El DNI solo debe contener numeros.';
-  if (value.length !== 8) return 'El DNI debe tener 8 digitos.';
+  if (!/^\d+$/.test(value)) return 'El DNI solo debe contener números.';
+  if (value.length !== 8) return 'El DNI debe tener 8 dígitos.';
   return '';
 }
 
 export function validatePhone(value, { required = false } = {}) {
   const phone = String(value || '').trim();
-  if (!phone) return required ? 'El celular debe tener 9 digitos.' : '';
-  if (!/^\d+$/.test(phone)) return 'El celular solo debe contener numeros.';
-  if (phone.length !== 9) return 'El celular debe tener 9 digitos.';
+  if (!phone) return required ? 'El celular debe tener 9 dígitos.' : '';
+  if (!/^\d+$/.test(phone)) return 'El celular solo debe contener números.';
+  if (phone.length !== 9) return 'El celular debe tener 9 dígitos.';
   if (!phone.startsWith('9')) return 'El celular debe comenzar con 9.';
-  if (/^(\d)\1{8}$/.test(phone)) return 'El celular no puede repetir el mismo numero 9 veces.';
+  if (/^(\d)\1{8}$/.test(phone)) return 'El celular no puede repetir el mismo número 9 veces.';
   return '';
 }
 
 export function validateEmail(value, { required = false } = {}) {
   const email = String(value || '').trim();
-  if (!email) return required ? 'Ingrese un correo valido.' : '';
-  return EMAIL_PATTERN.test(email) ? '' : 'Ingrese un correo valido.';
+  if (!email) return required ? 'Ingresa un correo válido.' : '';
+  return EMAIL_PATTERN.test(email) ? '' : 'Ingresa un correo válido.';
 }
 
 export function validatePositiveNumber(value, message = 'Debe ser mayor a 0.', { max = null, maxMessage = null } = {}) {
   const text = String(value ?? '').trim();
   if (!text) return message;
-  if (!/^\d+(\.\d+)?$/.test(text)) return 'Solo se permiten numeros.';
+  if (!/^\d+(\.\d+)?$/.test(text)) return 'Ingresa solo números.';
   const num = Number(text);
   if (!(num > 0)) return message;
   if (max != null && num > max) return maxMessage || `No debe superar ${max}.`;
@@ -140,7 +140,7 @@ export function validateDimension(value) {
 export function validateEnvelopeWeight(value) {
   return validatePositiveNumber(value, 'El peso debe ser mayor a 0.', {
     max: MAX_ENVELOPE_WEIGHT_KG,
-    maxMessage: `Un sobre no puede pesar mas de ${MAX_ENVELOPE_WEIGHT_KG} kg.`,
+    maxMessage: `Un sobre no puede pesar más de ${MAX_ENVELOPE_WEIGHT_KG} kg.`,
   });
 }
 
@@ -196,24 +196,24 @@ export function validateDistinctContact(form, prefixes = ['remitente', 'destinat
   const phoneA = String(form[`${a}_telefono`] || '').trim();
   const phoneB = String(form[`${b}_telefono`] || '').trim();
   if (phoneA && phoneB && phoneA === phoneB) {
-    errors[`${b}_telefono`] = 'El destinatario no puede tener el mismo celular que el remitente (solo si es la misma persona).';
+    errors[`${b}_telefono`] = 'Solo puedes usar el mismo celular si el remitente y el destinatario tienen el mismo DNI.';
   }
   const emailA = String(form[`${a}_correo`] || '').trim().toLowerCase();
   const emailB = String(form[`${b}_correo`] || '').trim().toLowerCase();
   if (emailA && emailB && emailA === emailB) {
-    errors[`${b}_correo`] = 'El destinatario no puede tener el mismo correo que el remitente (solo si es la misma persona).';
+    errors[`${b}_correo`] = 'Solo puedes usar el mismo correo si el remitente y el destinatario tienen el mismo DNI.';
   }
   return errors;
 }
 
 export function validateFragility(value) {
   const fragility = String(value || '').trim().toUpperCase();
-  if (!fragility) return 'Seleccione una fragilidad.';
-  return VALID_FRAGILITY_VALUES.includes(fragility) ? '' : 'Seleccione fragilidad baja, media o alta.';
+  if (!fragility) return 'Indica la fragilidad del paquete.';
+  return VALID_FRAGILITY_VALUES.includes(fragility) ? '' : 'Elige fragilidad baja, media o alta.';
 }
 
 export function validateContentType(value) {
-  return String(value || '').trim() ? '' : 'Seleccione el tipo de contenido.';
+  return String(value || '').trim() ? '' : 'Elige el tipo de contenido.';
 }
 
 function normalizeText(value) {
@@ -252,7 +252,7 @@ export function validateContentDescriptionCoherence(contentType, description) {
   const inferredType = inferContentCategory(description);
   if (!selectedType || !inferredType || areContentTypesCompatible(selectedType, inferredType)) return '';
 
-  return `El tipo de contenido seleccionado (${CONTENT_TYPE_LABELS[selectedType] || selectedType}) no coincide con la descripcion. Parece corresponder a ${CONTENT_TYPE_LABELS[inferredType] || inferredType}.`;
+  return `El tipo de contenido seleccionado (${CONTENT_TYPE_LABELS[selectedType] || selectedType}) no coincide con la descripción. Parece corresponder a ${CONTENT_TYPE_LABELS[inferredType] || inferredType}.`;
 }
 
 const BASE_VERTICAL_DIMENSION = {
@@ -291,7 +291,7 @@ export function validatePackageBaseOrientation({
   const selectedVerticalSize = dimensions[verticalDimension];
   const largestSize = Math.max(...Object.values(dimensions));
   if (largestSize > selectedVerticalSize * 1.3) {
-    return 'La cara seleccionada haria que el paquete viaje acostado. Para electrodomesticos o paquetes muy fragiles, selecciona una base que lo mantenga parado y estable.';
+    return 'Con esta base, el paquete viajaría acostado. Elige una cara que lo mantenga de pie.';
   }
 
   return '';

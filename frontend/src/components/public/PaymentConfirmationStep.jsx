@@ -1,32 +1,30 @@
-import React from 'react';
+import { useState } from 'react';
 import MercadoPagoBrick from '../payments/MercadoPagoBrick.jsx';
 import YapePayment from '../payments/YapePayment.jsx';
 import ShipmentSummaryCard from './ShipmentSummaryCard.jsx';
 import PaymentMethodCard from './PaymentMethodCard.jsx';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import { quoteEstimateFromForm } from '../../utils/publicShipment.js';
-import agencyIcon from '../../assets/icons/agencia.svg';
-import cardIcon from '../../assets/icons/tarjeta-de-debito.svg';
-import phoneIcon from '../../assets/icons/telefono.svg';
+import { Building2, CreditCard, Smartphone } from 'lucide-react';
 
 const paymentMethods = [
   {
     value: 'agency',
     label: 'Pago en agencia',
-    description: 'Paga al acercarte a la agencia.',
-    icon: agencyIcon,
+    description: 'Lleva tu código a la agencia.',
+    icon: Building2,
   },
   {
     value: 'yape',
     label: 'Yape',
     description: 'Paga desde tu app Yape.',
-    icon: phoneIcon,
+    icon: Smartphone,
   },
   {
     value: 'card',
-    label: 'Tarjeta debito/credito',
-    description: 'Credito o debito.',
-    icon: cardIcon,
+    label: 'Tarjeta',
+    description: 'Débito o crédito.',
+    icon: CreditCard,
   },
 ];
 
@@ -35,14 +33,13 @@ function PaymentConfirmationStep({
   loading,
   error,
   paymentMethod,
-  paymentNotice,
   allowedPaymentMethods = ['agency', 'yape', 'card'],
   encomiendaId = null,
   usuario = '',
   agencyActionLabel = 'Crear pre-registro',
   agencyTitle = 'Pago en agencia',
-  agencyDescription = 'Generaremos un codigo para que completes el pago y la atencion en agencia.',
-  agencyNotice = 'El envio quedara como pre-registro hasta que sea formalizado.',
+  agencyDescription = 'Guarda el código que recibirás al crear el pre-registro.',
+  agencyNotice = 'El envío quedará pendiente de pago.',
   layout = 'default',
   extraSummaryNode = null,
   paymentDisabled = false,
@@ -52,11 +49,23 @@ function PaymentConfirmationStep({
   onDigitalApproved,
   onEdit,
   onSelectPayment,
-  onDigitalPending,
-  onDigitalError,
 }) {
+  const [approved, setApproved] = useState(false);
+  const handleApproval = (method, result) => {
+    setApproved(true);
+    window.scrollTo({ top: 0 });
+    onDigitalApproved?.(method, result);
+  };
+
+  if (approved) {
+    return error ? (
+      <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-5 font-semibold text-amber-900">{error}</div>
+    ) : (
+      <p role="status" className="rounded-xl bg-brand-surface p-5 font-semibold text-brand-dark">Confirmando el registro del envío…</p>
+    );
+  }
+
   const quote = quoteEstimateFromForm(form);
-  const isEnvelope = form.tipo_contenido === 'DOCUMENTOS';
   const visiblePaymentMethods = paymentMethods.filter((method) => allowedPaymentMethods.includes(method.value));
   const isStackedLayout = layout === 'stacked';
   const isReverse = layout === 'split-reverse';
@@ -65,25 +74,15 @@ function PaymentConfirmationStep({
   const senderItems = [
     { label: 'Documento', value: `${form.remitente_tipo_documento} ${form.remitente_numero_documento}` },
     { label: 'Nombre', value: form.remitente_nombre },
-    { label: 'Telefono', value: form.remitente_telefono },
+    { label: 'Teléfono', value: form.remitente_telefono },
     { label: 'Correo', value: form.remitente_correo || '-' },
   ];
 
   const recipientItems = [
     { label: 'Documento', value: `${form.destinatario_tipo_documento} ${form.destinatario_numero_documento}` },
     { label: 'Nombre', value: form.destinatario_nombre },
-    { label: 'Telefono', value: form.destinatario_telefono },
+    { label: 'Teléfono', value: form.destinatario_telefono },
     { label: 'Correo', value: form.destinatario_correo || '-' },
-  ];
-
-  const shipmentItems = [
-    { label: 'Origen', value: form.origen },
-    { label: 'Destino', value: form.destino },
-    { label: 'Descripcion', value: form.descripcion },
-    ...(!isEnvelope ? [{ label: 'Fragilidad', value: formatFragility(form.fragilidad) }] : []),
-    { label: 'Peso', value: `${form.peso_kg} kg` },
-    { label: 'Dimensiones', value: isEnvelope ? 'No aplica (sobre)' : `${form.largo_cm} x ${form.ancho_cm} x ${form.alto_cm} cm` },
-    { label: 'Contenido', value: form.tipo_contenido },
   ];
 
   return (
@@ -106,7 +105,7 @@ function PaymentConfirmationStep({
         <ShipmentSummaryCard title="Datos del remitente" items={senderItems} onEdit={onEdit} />
         <ShipmentSummaryCard title="Datos del destinatario" items={recipientItems} onEdit={onEdit} />
         <div className={isStackedLayout ? 'xl:col-span-2' : 'lg:col-span-2'}>
-          <ShipmentSummaryCard title="Datos de la encomienda" items={shipmentItems} onEdit={onEdit} />
+          <ShipmentSummaryCard title="Datos de la encomienda" shipment={form} onEdit={onEdit} />
         </div>
         {extraSummaryNode && (
           <div className={isStackedLayout ? 'xl:col-span-2' : 'lg:col-span-2'}>
@@ -136,7 +135,7 @@ function PaymentConfirmationStep({
         </section>
 
         <section className="rounded-lg border border-[#E4ECE2] bg-white p-5 shadow-[0_14px_32px_rgba(33,37,41,0.07)]">
-          <h3 className="text-lg font-black text-[#212529]">Metodo de pago</h3>
+          <h3 className="text-lg font-black text-[#212529]">Método de pago</h3>
           <div className="mt-4 grid gap-3">
             {visiblePaymentMethods.map((method) => (
               <PaymentMethodCard
@@ -179,10 +178,7 @@ function PaymentConfirmationStep({
               email={form.remitente_correo || 'test@test.com'}
               encomiendaId={encomiendaId}
               usuario={usuario}
-              onApproved={(paymentResult) => onDigitalApproved?.('yape', paymentResult)}
-              onPending={(paymentResult) => onDigitalPending?.('yape', paymentResult)}
-              onRejected={(paymentResult) => onDigitalPending?.('yape', paymentResult)}
-              onError={(paymentError) => onDigitalError?.('yape', paymentError)}
+              onApproved={(paymentResult) => handleApproval('yape', paymentResult)}
             />
           )}
 
@@ -193,16 +189,12 @@ function PaymentConfirmationStep({
               payerName={form.remitente_nombre || 'Cliente'}
               encomiendaId={encomiendaId}
               usuario={usuario}
-              onApproved={(paymentResult) => onDigitalApproved?.('card', paymentResult)}
-              onPending={(paymentResult) => onDigitalPending?.('card', paymentResult)}
-              onRejected={(paymentResult) => onDigitalPending?.('card', paymentResult)}
-              onError={(paymentError) => onDigitalError?.('card', paymentError)}
+              onApproved={(paymentResult) => handleApproval('card', paymentResult)}
             />
           )}
         </section>
 
-        {paymentNotice && <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-800">{paymentNotice}</div>}
-        {error && <div className="rounded-md border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>}
+        {error && <div role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>}
 
         {showActionPanel && (
           <div className="rounded-lg border border-[#E4ECE2] bg-white p-4 shadow-[0_14px_32px_rgba(33,37,41,0.07)]">
@@ -230,11 +222,7 @@ function PaymentConfirmationStep({
                     {loading ? 'Procesando...' : agencyActionLabel}
                   </button>
                 ) : null
-              ) : (
-                <div className="rounded-md bg-[#E4ECE2] px-4 py-3 text-center text-sm font-bold text-[#3C5940]">
-                  Completa el pago en el panel superior.
-                </div>
-              )}
+              ) : null}
             </div>
           </div>
         )}
@@ -253,8 +241,3 @@ function PaymentLine({ label, value }) {
 }
 
 export default PaymentConfirmationStep;
-
-function formatFragility(value) {
-  const labels = { BAJA: 'Baja', MEDIA: 'Media', ALTA: 'Alta' };
-  return labels[String(value || '').trim().toUpperCase()] || '-';
-}

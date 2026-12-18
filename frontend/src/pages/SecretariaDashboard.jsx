@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { Calculator, CreditCard, Eye, FileText, LayoutDashboard, ListChecks, Loader2, LogOut, MessageCircleWarning, PackageCheck, QrCode, ScanLine, Search, Trash2 } from 'lucide-react';
+import { Building2, ClipboardList, CreditCard, Eye, HandCoins, Loader2, LogOut, MessageSquareWarning, PackagePlus, QrCode, ReceiptText, Search, Trash2 } from 'lucide-react';
+import DeliveredIcon from '../components/common/DeliveredIcon.jsx';
 import Alert from '../components/common/Alert.jsx';
 import Button from '../components/common/Button.jsx';
 import Loader from '../components/common/Loader.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
+import { statusLabel } from '../utils/statusLabel.js';
 import DataTable from '../components/tables/DataTable.jsx';
 import Pagination from '../components/tables/Pagination.jsx';
 import EncomiendaDetalleModal from '../components/encomiendas/EncomiendaDetalleModal.jsx';
@@ -46,6 +48,7 @@ import {
 } from '../utils/publicShipment.js';
 import { downloadBlob } from '../utils/downloadBlob.js';
 import { formatShipmentCode } from '../utils/formatShipmentCode.js';
+import { receiptLabel } from '../utils/sunatResponse.js';
 import { formatDateTime } from '../utils/formatDate.js';
 import { sortEncomiendasByRecent } from '../utils/encomiendas.js';
 import { formatCurrency } from '../utils/formatCurrency.js';
@@ -53,18 +56,18 @@ import Reclamos from './Reclamos.jsx';
 import { getPublicClaimAgencies } from '../services/reclamosService.js';
 
 const tabs = [
-  { id: 'registro', label: 'Registro presencial', icon: Calculator },
-  { id: 'cobro', label: 'Cobro en agencia', icon: CreditCard },
-  { id: 'entrega', label: 'Entrega', icon: PackageCheck },
-  { id: 'lista', label: 'Encomiendas registradas', icon: ListChecks },
-  { id: 'reclamos', label: 'Reclamos', icon: MessageCircleWarning },
+  { id: 'registro', label: 'Registro presencial', icon: PackagePlus },
+  { id: 'cobro', label: 'Cobro en agencia', icon: HandCoins },
+  { id: 'entrega', label: 'Entrega', icon: DeliveredIcon },
+  { id: 'lista', label: 'Encomiendas registradas', icon: ClipboardList },
+  { id: 'reclamos', label: 'Reclamos', icon: MessageSquareWarning },
 ];
 
 const CONTENT_TYPE_OPTIONS = [
   { value: 'DOCUMENTOS', label: 'Documentos / sobres' },
   { value: 'ROPA', label: 'Ropa' },
-  { value: 'ELECTRONICOS', label: 'Electronicos' },
-  { value: 'ELECTRODOMESTICOS', label: 'Electrodomesticos' },
+  { value: 'ELECTRONICOS', label: 'Electrónicos' },
+  { value: 'ELECTRODOMESTICOS', label: 'Electrodomésticos' },
   { value: 'ALIMENTOS', label: 'Alimentos' },
   { value: 'OTROS', label: 'Otros' },
 ];
@@ -107,11 +110,11 @@ function SecretariaDashboard() {
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20">
-                <LayoutDashboard size={24} className="text-brand-lime" />
+                <Building2 size={24} className="text-brand-lime" aria-hidden="true" />
               </span>
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.18em] text-brand-lime">Carmencita Express Cargo</p>
-                <h1 className="mt-1 text-2xl font-black">Panel de secretaria</h1>
+                <h1 className="mt-1 text-2xl font-black">Panel de secretaría</h1>
               </div>
             </div>
             {user && (
@@ -142,7 +145,7 @@ function SecretariaDashboard() {
         <nav
           className="flex flex-wrap gap-1.5 rounded-2xl border border-gray-200/70 bg-white p-1.5 shadow-[0_1px_2px_rgba(33,37,41,0.04),0_12px_28px_-18px_rgba(33,37,41,0.22)]"
           role="tablist"
-          aria-label="Secciones del panel de secretaria"
+          aria-label="Secciones del panel de secretaría"
         >
           {tabs.map(({ id, label, icon: Icon }) => {
             const selected = activeTab === id;
@@ -190,7 +193,6 @@ export function RegistroPresencial({ agencyId }) {
   const [created, setCreated] = useState(null);
   const [successPayment, setSuccessPayment] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('yape');
-  const [paymentNotice, setPaymentNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
   const [agencyOriginName, setAgencyOriginName] = useState('');
@@ -250,7 +252,6 @@ export function RegistroPresencial({ agencyId }) {
       return next;
     });
     setApiError('');
-    setPaymentNotice('');
   };
 
   const handleContinue = async (event) => {
@@ -274,7 +275,7 @@ export function RegistroPresencial({ agencyId }) {
       setFlowStep('payment');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
-      setApiError(getApiErrorMessage(error, 'No se pudo crear el registro formal.'));
+      setApiError(getApiErrorMessage(error, 'No pudimos registrar la encomienda. Revisa los datos del envío.'));
     } finally {
       setLoading(false);
     }
@@ -312,7 +313,6 @@ export function RegistroPresencial({ agencyId }) {
         loading={loading}
         error={apiError}
         paymentMethod={paymentMethod}
-        paymentNotice={paymentNotice}
         allowedPaymentMethods={['yape', 'card']}
         encomiendaId={created.id}
         usuario={user?.username || ''}
@@ -320,12 +320,9 @@ export function RegistroPresencial({ agencyId }) {
         onEdit={() => setFlowStep('form')}
         onSelectPayment={(value) => {
           setPaymentMethod(value);
-          setPaymentNotice('');
           setApiError('');
         }}
         onDigitalApproved={handleDigitalApproved}
-        onDigitalPending={(method) => setPaymentNotice(`Pago con ${method === 'yape' ? 'Yape' : 'tarjeta'} pendiente.`)}
-        onDigitalError={(method, error) => setApiError(error?.message || `No se pudo procesar el pago con ${method === 'yape' ? 'Yape' : 'tarjeta'}.`)}
       />
     );
   }
@@ -333,7 +330,17 @@ export function RegistroPresencial({ agencyId }) {
   return (
     <section className="space-y-5">
       {apiError && <Alert tone="error">{apiError}</Alert>}
-      {agencyOriginName && <p className="rounded-xl border border-brand-green/10 bg-brand-lime/10 px-4 py-3 text-sm font-semibold text-brand-dark">Agencia de origen: <span className="font-black">{agencyOriginName}</span>. La encomienda aparecerá en su panel.</p>}
+      {agencyOriginName && (
+        <header className="flex w-fit max-w-full items-center gap-3 rounded-xl border border-brand-lime/50 bg-white py-2 pl-2 pr-5 shadow-sm">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-lime/25 text-brand-green">
+            <Building2 size={21} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-brand-gray">Agencia de origen</p>
+            <p className="break-words font-black text-brand-dark">{agencyOriginName}</p>
+          </div>
+        </header>
+      )}
       <ShipmentFormStep
         form={form}
         errors={errors}
@@ -389,7 +396,7 @@ function CobroAgencia() {
       const data = await getEncomiendas();
       setRows(data.filter((item) => item.estado === 'PRE_REGISTRADA'));
     } catch (loadError) {
-      setError(getApiErrorMessage(loadError, 'No se pudieron listar pre-registros.'));
+      setError(getApiErrorMessage(loadError, 'No pudimos cargar los pre-registros. Actualiza la página.'));
     } finally {
       setLoading('');
     }
@@ -436,7 +443,7 @@ function CobroAgencia() {
     }
     const isEnvelope = contentType === 'DOCUMENTOS';
     if (!isEnvelope && !formForConfirmation.orientacion_base) {
-      setError('Falta seleccionar la cara/base del paquete antes de confirmar el pre-registro.');
+      setError('Elige la base del paquete antes de confirmar el pre-registro.');
       return;
     }
 
@@ -481,7 +488,7 @@ function CobroAgencia() {
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (actionError) {
-      setError(getApiErrorMessage(actionError, 'El cobro fue simulado, pero no se pudo confirmar el registro.'));
+      setError(getApiErrorMessage(actionError, 'Simulaste el cobro, pero no pudimos confirmar el registro. Revisa el estado del envío.'));
     } finally {
       setLoading('');
     }
@@ -627,7 +634,7 @@ function CobroAgencia() {
               className="min-h-11 w-full rounded-md border border-[#A3CF84] bg-white px-3 text-sm font-semibold text-[#212529] outline-none focus:border-[#28A745] focus:ring-2 focus:ring-[#A3CF84]"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Codigo, DNI, remitente o destinatario"
+              placeholder="Código, DNI, remitente o destinatario"
             />
           </label>
           <Button type="button" variant="secondary" className="lg:w-44" onClick={loadPending} disabled={loading === 'lista'}>
@@ -688,7 +695,7 @@ function CobroAgencia() {
       <section className="flex items-center justify-center rounded-2xl border border-[#A3CF84]/70 bg-white p-8 shadow-[0_1px_2px_rgba(33,37,41,0.04),0_16px_38px_-18px_rgba(33,37,41,0.22)]">
         <div className="text-center">
           <p className="text-base font-black text-[#3C5940]">Selecciona un pre-registro</p>
-          <p className="mt-2 text-sm font-semibold text-[#6C757D]">Elige uno de la lista para confirmar el cobro y procesar el pago.</p>
+          <p className="mt-2 text-sm font-semibold text-[#6C757D]">Elige el envío que vas a cobrar.</p>
         </div>
       </section>
     </section>
@@ -737,7 +744,7 @@ function AgencyCollectionStep({
   return (
     <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_390px]">
       <section className="rounded-2xl border border-[#A3CF84]/70 bg-white p-5 shadow-[0_1px_2px_rgba(33,37,41,0.04),0_16px_38px_-18px_rgba(33,37,41,0.22)]">
-        <h3 className="text-lg font-black text-[#212529]">Validacion del paquete</h3>
+        <h3 className="text-lg font-black text-[#212529]">Validación del paquete</h3>
         <div className="mt-4 grid gap-3 rounded-xl bg-[#F8F9FA] p-4 text-sm font-semibold text-[#3C5940] sm:grid-cols-2">
           <div className="relative">
             <DetailLine label="Peso" value={`${form.peso_kg || '-'} kg`} />
@@ -776,13 +783,13 @@ function AgencyCollectionStep({
         </label>
 
         <label className="mt-4 grid gap-1.5">
-          <span className="text-sm font-black text-[#3C5940]">Descripcion del contenido</span>
+          <span className="text-sm font-black text-[#3C5940]">Descripción del contenido</span>
           <div className="relative">
             <textarea
               className="min-h-24 w-full resize-y rounded-md border border-[#A3CF84] bg-white px-3 py-2 text-sm font-semibold text-[#212529] outline-none focus:border-[#28A745] focus:ring-2 focus:ring-[#A3CF84]"
               value={form.descripcion || ''}
               onChange={(event) => onFieldChange('descripcion', event.target.value)}
-              placeholder="Describe brevemente el contenido de la encomienda"
+              placeholder="Ejemplo: dos casacas de lana"
             />
             <FieldAlertBell warning={coherenceWarnings.descripcion} label="Descripción" mode="popover" />
           </div>
@@ -793,7 +800,7 @@ function AgencyCollectionStep({
 
         {missingContentType && (
           <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-black text-amber-800">
-            Falta seleccionar el tipo de contenido antes de completar el cobro.
+            Elige el tipo de contenido antes de cobrar.
           </div>
         )}
 
@@ -801,7 +808,7 @@ function AgencyCollectionStep({
           <>
             {missingBase && (
               <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-black text-amber-800">
-                Falta seleccionar la cara/base del paquete antes de completar el cobro en agencia.
+                Elige la base del paquete antes de cobrar.
               </div>
             )}
             <div className="relative">
@@ -841,7 +848,7 @@ function AgencyCollectionStep({
                 <QrCode size={18} /> QR Yape / Plin
               </span>
               <span className="mt-1 block text-xs font-semibold text-[#6C757D]">
-                Muestra un QR para que el cliente pague desde su app.
+                Simula un pago con QR.
               </span>
             </button>
             <button
@@ -854,10 +861,10 @@ function AgencyCollectionStep({
               }`}
             >
               <span className="flex items-center gap-2 text-sm font-black text-[#212529]">
-                <ScanLine size={18} /> POS / Tap tarjeta
+                <CreditCard size={18} aria-hidden="true" /> Tarjeta en POS
               </span>
               <span className="mt-1 block text-xs font-semibold text-[#6C757D]">
-                El cliente acerca su tarjeta al POS. No se ingresan datos en el sistema.
+                Simula un pago con tarjeta en el POS.
               </span>
             </button>
           </div>
@@ -869,17 +876,17 @@ function AgencyCollectionStep({
               <SimulatedQr code={`${form.destino || 'CARMENCITA'}-${quote.total}`} />
               <p className="mt-3 text-sm font-black text-[#212529]">QR de pago simulado</p>
               <p className="mt-1 text-xs font-semibold text-[#6C757D]">
-                Cuando el cliente muestre el pago aprobado en su app, confirma el cobro.
+                Confirma el pago de prueba para registrar el envío.
               </p>
             </div>
           ) : (
             <div className="rounded-xl border border-[#A3CF84]/70 bg-[#E4ECE2] p-5 text-center">
               <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white text-[#3C5940] shadow-sm">
-                <ScanLine size={34} />
+                <CreditCard size={34} aria-hidden="true" />
               </div>
-              <p className="mt-4 text-sm font-black text-[#212529]">POS listo para tap</p>
+              <p className="mt-4 text-sm font-black text-[#212529]">Simulación de pago en POS</p>
               <p className="mt-1 text-xs font-semibold text-[#6C757D]">
-                Simula que el POS aprobo la tarjeta del cliente.
+                Confirma la aprobación de prueba para registrar el envío.
               </p>
             </div>
           )}
@@ -892,7 +899,7 @@ function AgencyCollectionStep({
               Volver
             </Button>
             <Button type="button" onClick={onConfirm} disabled={!canConfirm}>
-              {loading ? 'Confirmando...' : paymentMethod === 'qr' ? 'Confirmar pago QR' : 'Confirmar POS aprobado'}
+              {loading ? 'Confirmando...' : paymentMethod === 'qr' ? 'Confirmar pago QR' : 'Confirmar pago en POS'}
             </Button>
           </div>
         </section>
@@ -982,7 +989,7 @@ function EntregaEncomienda() {
       const result = await entregarEncomienda(shipment.id, { dni_receptor: receiverDocument });
       setShipment((current) => ({ ...current, estado: result.estado, fecha_entrega: result.fecha_entrega }));
       setResults((current) => current.filter((item) => item.id !== shipment.id));
-      setMessage('Encomienda entregada correctamente.');
+      setMessage('Entrega registrada.');
     } catch (deliverError) {
       setError(getApiErrorMessage(deliverError, 'No se pudo registrar la entrega.'));
     } finally {
@@ -1037,7 +1044,7 @@ function EntregaEncomienda() {
                   {row.remitente_nombre} → {row.destinatario_nombre}
                 </p>
                 <p className="mt-0.5 text-xs font-semibold text-[#6C757D]">
-                  Dest. DNI: {row.destinatario_numero_documento || '—'}
+                  DNI del destinatario: {row.destinatario_numero_documento || '—'}
                 </p>
               </button>
             ))}
@@ -1049,8 +1056,8 @@ function EntregaEncomienda() {
         <h2 className="text-lg font-black text-[#212529]">Estado del paquete</h2>
         {shipment ? (
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <DetailLine label="Codigo" value={formatShipmentCode(shipment.codigo_encomienda)} />
-            <DetailLine label="Estado actual" value={shipment.estado} />
+            <DetailLine label="Código" value={formatShipmentCode(shipment.codigo_encomienda)} />
+            <DetailLine label="Estado actual" value={statusLabel(shipment.estado)} />
             <DetailLine label="Remitente" value={shipment.remitente_nombre} />
             <DetailLine label="Destinatario" value={shipment.destinatario_nombre} />
             <DetailLine label="Ruta" value={`${shipment.origen} - ${shipment.destino}`} />
@@ -1059,7 +1066,7 @@ function EntregaEncomienda() {
             {canDeliver && (
               <div className="space-y-3 lg:col-span-2">
                 <label className="block">
-                  <span className="mb-1.5 block text-sm font-black text-[#3C5940]">DNI receptor entrega</span>
+                  <span className="mb-1.5 block text-sm font-black text-[#3C5940]">DNI de quien recibe</span>
                   <input
                     className="min-h-11 w-full rounded-md border border-[#A3CF84] bg-white px-3 text-sm font-semibold text-[#212529] outline-none focus:border-[#28A745] focus:ring-2 focus:ring-[#A3CF84]"
                     value={receiverDocument}
@@ -1068,6 +1075,7 @@ function EntregaEncomienda() {
                   />
                 </label>
                 <Button type="button" onClick={handleDeliver} disabled={loading === 'entregar'}>
+                  <DeliveredIcon size={18} />
                   {loading === 'entregar' ? 'Registrando...' : 'Entregado'}
                 </Button>
               </div>
@@ -1138,6 +1146,7 @@ function ListaEncomiendasRegistradas() {
         row.destino,
         row.descripcion,
         row.estado,
+        statusLabel(row.estado),
       ].filter(Boolean).some((value) => String(value).toLowerCase().includes(query)))
       : rows;
     return sortEncomiendasByRecent(base);
@@ -1160,8 +1169,12 @@ function ListaEncomiendasRegistradas() {
       setError('');
       setMessage('');
       const receipt = await emitirBoletaDesdeEncomienda({ encomienda_id: row.id, confirmar_pago: true });
+      if (!receipt.success) {
+        setError('No pudimos confirmar la emisión de la boleta. Revisa el detalle del envío.');
+        return;
+      }
       await downloadReceiptPdf(receipt, row.id, row.codigo_encomienda);
-      setMessage(`Boleta emitida e impresa/descargada para ${formatShipmentCode(row.codigo_encomienda)}.`);
+      setMessage(`${receiptLabel(receipt)} para el envío ${formatShipmentCode(row.codigo_encomienda)}.`);
     } catch (actionError) {
       setError(getApiErrorMessage(actionError, 'No se pudo emitir la boleta.'));
     } finally {
@@ -1171,7 +1184,7 @@ function ListaEncomiendasRegistradas() {
 
   const columns = [
     {
-      header: 'Codigo',
+      header: 'Código',
       accessor: 'codigo_encomienda',
       cell: (row) => <span className="font-black text-[#212529]">{formatShipmentCode(row.codigo_encomienda)}</span>,
     },
@@ -1189,7 +1202,7 @@ function ListaEncomiendasRegistradas() {
     },
     { header: 'Destino', accessor: 'destino', cell: (row) => <span className="font-medium text-[#212529]">{row.destino || '-'}</span> },
     {
-      header: 'Descripcion',
+      header: 'Descripción',
       accessor: 'descripcion',
       wrap: true,
       className: 'max-w-[220px]',
@@ -1216,7 +1229,7 @@ function ListaEncomiendasRegistradas() {
         <div className="flex flex-nowrap items-center justify-end gap-1.5">
           <SecretariaIconAction icon={Eye} label="Ver detalle" onClick={() => setSelected(row)} />
           <SecretariaIconAction
-            icon={FileText}
+            icon={ReceiptText}
             label="Emitir boleta"
             loading={emittingId === row.id}
             disabled={row.estado === 'ANULADA' || emittingId === row.id}
@@ -1236,7 +1249,7 @@ function ListaEncomiendasRegistradas() {
             className="min-h-11 w-full rounded-md border border-[#A3CF84] bg-white px-3 text-sm font-semibold text-[#212529] outline-none focus:border-[#28A745] focus:ring-2 focus:ring-[#A3CF84]"
             value={search}
             onChange={handleSearch}
-            placeholder="Codigo, DNI, remitente, destinatario, destino o estado"
+            placeholder="Código, DNI, remitente, destinatario, destino o estado"
           />
         </label>
         <Button type="button" variant="secondary" onClick={loadRows} disabled={loading}>
@@ -1262,7 +1275,7 @@ function ListaEncomiendasRegistradas() {
               <p className="text-xs font-semibold text-[#6C757D]">
                 {filteredRows.length > 0 ? `Mostrando ${firstShown}–${lastShown} de ${filteredRows.length}` : 'Sin resultados'}
               </p>
-              <Pagination page={currentPage} pageCount={pageCount} onChange={setPage} label="Paginacion de encomiendas" />
+              <Pagination page={currentPage} pageCount={pageCount} onChange={setPage} label="Paginación de encomiendas" />
             </div>
           </>
         )}
@@ -1280,7 +1293,7 @@ function ListaEncomiendasRegistradas() {
                   onClick={() => handleEmitir(selected)}
                   disabled={selected.estado === 'ANULADA' || emittingId === selected.id}
                 >
-                  {emittingId === selected.id ? 'Emitiendo...' : 'Emitir boleta SUNAT'}
+                  {emittingId === selected.id ? 'Emitiendo...' : 'Emitir boleta'}
                 </Button>
               </>
             }
@@ -1333,7 +1346,7 @@ async function handleReniecLookup(role, form, setForm, setErrors, setReniecStatu
       const localClient = normalizeLocalClient(await getClienteByDni(dni));
       if (localClient.nombre || localClient.telefono || localClient.correo || localClient.direccion) {
         updatePerson(localClient);
-        setReniecStatus((current) => ({ ...current, [role]: { tone: 'success', message: 'Datos autocompletados desde clientes.' } }));
+        setReniecStatus((current) => ({ ...current, [role]: { tone: 'success', message: 'Encontramos los datos del cliente. Revísalos antes de continuar.' } }));
         return;
       }
     } catch (clientError) {
@@ -1344,13 +1357,13 @@ async function handleReniecLookup(role, form, setForm, setErrors, setReniecStatu
     const data = await consultarDni(dni);
     const nombre = extractNombreFromReniecResponse(data);
     if (!nombre) {
-      setReniecStatus((current) => ({ ...current, [role]: { tone: 'error', message: 'No se encontro informacion para este DNI.' } }));
+      setReniecStatus((current) => ({ ...current, [role]: { tone: 'error', message: 'No encontramos ese DNI. Revisa el número o escribe el nombre.' } }));
       return;
     }
     updatePerson({ nombre });
     setReniecStatus((current) => ({ ...current, [role]: { tone: 'success', message: 'Nombre autocompletado.' } }));
   } catch {
-    setReniecStatus((current) => ({ ...current, [role]: { tone: 'error', message: 'No se pudo consultar RENIEC.' } }));
+    setReniecStatus((current) => ({ ...current, [role]: { tone: 'error', message: 'RENIEC no respondió. Verifica el DNI e inténtalo de nuevo.' } }));
   }
 }
 

@@ -14,10 +14,10 @@ const columns = [
     cell: (row) => <span className="font-semibold text-brand-black">{row.nombre_completo || '-'}</span>,
   },
   { header: 'DNI', accessor: 'dni', cell: (row) => row.dni || '-' },
-  { header: 'Telefono', accessor: 'telefono', cell: (row) => row.telefono || '-' },
+  { header: 'Teléfono', accessor: 'telefono', cell: (row) => row.telefono || '-' },
   { header: 'Correo', accessor: 'correo', wrap: true, cell: (row) => row.correo || <span className="text-brand-gray">-</span> },
   {
-    header: 'Direccion',
+    header: 'Dirección',
     accessor: 'direccion',
     wrap: true,
     className: 'max-w-[220px]',
@@ -37,7 +37,7 @@ function Clientes({ agencyId }) {
         setError('');
         setClientes(agencyId ? await getAgencyClients(agencyId) : await clientesService.list());
       } catch (loadError) {
-        setError(getApiErrorMessage(loadError, 'No se pudo cargar clientes.'));
+        setError(getApiErrorMessage(loadError, 'No pudimos cargar los clientes. Actualiza la página.'));
       } finally {
         setLoading(false);
       }
@@ -51,7 +51,7 @@ function Clientes({ agencyId }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="page-title">Clientes</h2>
-          <p className="page-subtitle">{agencyId ? 'Clientes vinculados a las encomiendas de esta agencia.' : 'Clientes guardados desde registros y pre-registros.'}</p>
+          <p className="page-subtitle">{agencyId ? 'Clientes vinculados a las encomiendas de esta agencia.' : 'Clientes con envíos registrados o pendientes de pago.'}</p>
         </div>
       </div>
 
@@ -62,8 +62,8 @@ function Clientes({ agencyId }) {
         <DataTable
           columns={columns}
           data={clientes}
-          caption="Clientes registrados en el sistema"
-          emptyMessage="Aun no hay clientes registrados."
+          caption="Clientes registrados"
+          emptyMessage="Aún no hay clientes registrados."
         />
       </Card>
     </div>

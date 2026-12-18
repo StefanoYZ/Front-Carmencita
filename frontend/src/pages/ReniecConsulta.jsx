@@ -35,7 +35,7 @@ function ReniecConsulta() {
     <div className="space-y-6">
       <div>
         <h2 className="page-title">RENIEC</h2>
-        <p className="page-subtitle">Consulta real de ciudadano por DNI.</p>
+        <p className="page-subtitle">Ingresa el DNI para consultar los datos en RENIEC.</p>
       </div>
 
       <Card>
@@ -46,7 +46,7 @@ function ReniecConsulta() {
               value={dni}
               onChange={(event) => setDni(event.target.value)}
               maxLength="8"
-              placeholder="Ingrese DNI"
+              placeholder="Ingresa el DNI"
               required
             />
           </div>
@@ -94,7 +94,7 @@ function ReniecConsulta() {
 
             <div>
               <dt className="text-gray-500">Origen</dt>
-              <dd className="font-medium text-brand-black">ApiPeru / FastAPI</dd>
+              <dd className="font-medium text-brand-black">ApiPeru</dd>
             </div>
           </dl>
         </Card>

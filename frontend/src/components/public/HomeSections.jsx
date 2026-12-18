@@ -7,34 +7,34 @@ import {
   Headphones,
   MapPin,
   Navigation,
-  PackageCheck,
+  PackagePlus,
+  PackageSearch,
   Phone,
-  Route,
+  MessageCircle,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import Reveal from './Reveal.jsx';
 
 const services = [
   {
-    icon: PackageCheck,
+    icon: PackagePlus,
     title: 'Envíos de encomiendas',
-    description: 'Registramos y trasladamos paquetes con información clara desde la recepción hasta la entrega.',
+    description: 'Registra tu paquete en línea y llévalo a la agencia para completar el envío.',
   },
   {
-    icon: Route,
+    icon: PackageSearch,
     title: 'Seguimiento del envío',
-    description: 'Consulta el estado de tu encomienda con su código y mantén visible cada etapa del recorrido.',
+    description: 'Usa tu código para saber si el paquete está en camino o ya llegó.',
   },
   {
     icon: ShieldCheck,
     title: 'Transporte responsable',
-    description: 'Aplicamos controles operativos para proteger la carga y organizar cada despacho de forma segura.',
+    description: 'Para acomodar los paquetes en el camión tenemos en cuenta su peso, tamaño y fragilidad.',
   },
   {
     icon: Headphones,
     title: 'Atención personalizada',
-    description: 'Nuestro equipo te orienta durante el registro, la cotización y la recepción de tu encomienda.',
+    description: 'Si tienes dudas sobre el precio o la entrega, consulta con nuestro equipo en la agencia.',
   },
 ];
 
@@ -83,8 +83,8 @@ function ServicesSection() {
         <Reveal>
           <SectionHeading
             eyebrow="Servicios"
-            title="Soluciones para mover tus encomiendas con confianza"
-            description="Una experiencia sencilla para cotizar, registrar y consultar tus envíos desde cualquier dispositivo."
+            title="Prepara tu envío desde casa"
+            description="Consulta el precio antes de ir a la agencia. Después del registro, usa tu código para seguir la encomienda."
             centered
           />
         </Reveal>
@@ -117,8 +117,8 @@ function DestinationsSection() {
         <Reveal>
           <SectionHeading
             eyebrow="Destinos"
-            title="Conectamos Trujillo con las localidades de la ruta"
-            description="Selecciona el origen y destino disponible al cotizar. La operación mantiene cada ruta centralizada para brindarte información consistente."
+            title="¿A dónde puedes enviar tu encomienda?"
+            description="Revisa las paradas de la ruta. Al cotizar, elige el origen y el destino de tu envío."
           />
           <Link
             to="/registrar-envio"
@@ -179,22 +179,22 @@ function AboutSection() {
         <Reveal className="order-1 lg:order-2" delay={100}>
           <SectionHeading
             eyebrow="Nosotros"
-            title="Experiencia local respaldada por una operación más inteligente"
-            description="Carmencita Express Cargo integra atención cercana y herramientas digitales para organizar el transporte, mejorar la trazabilidad y hacer más simple cada envío."
+            title="Carmencita Express Cargo"
+            description="Transportamos encomiendas en la ruta Trujillo–Angasmarca. Te atendemos en la agencia y por esta web."
           />
           <div className="mt-7 grid gap-4 sm:grid-cols-2">
             <div className="flex gap-3 border-l-4 border-[#28A745] bg-[#F8F9FA] p-4">
               <Clock3 className="mt-0.5 shrink-0 text-[#28A745]" size={23} />
               <div>
-                <p className="font-black text-[#212529]">Respuesta ágil</p>
-                <p className="mt-1 text-sm leading-6 text-[#6C757D]">Procesos claros para registrar y consultar sin pasos innecesarios.</p>
+                <p className="font-black text-[#212529]">Horario en Trujillo</p>
+                <p className="mt-1 text-sm leading-6 text-[#6C757D]">Atendemos de 7:30 a. m. a 6:00 p. m. en la sede principal.</p>
               </div>
             </div>
             <div className="flex gap-3 border-l-4 border-[#A3CF84] bg-[#F8F9FA] p-4">
-              <Sparkles className="mt-0.5 shrink-0 text-[#3C5940]" size={23} />
+              <MessageCircle className="mt-0.5 shrink-0 text-[#3C5940]" size={23} aria-hidden="true" />
               <div>
-                <p className="font-black text-[#212529]">Mejora continua</p>
-                <p className="mt-1 text-sm leading-6 text-[#6C757D]">Tecnología aplicada a la operación diaria y al cuidado de la carga.</p>
+                <p className="font-black text-[#212529]">Consultas por chat</p>
+                <p className="mt-1 text-sm leading-6 text-[#6C757D]">Pregúntale a CarmiBot qué puedes enviar o cuánto costaría tu envío.</p>
               </div>
             </div>
           </div>
@@ -217,7 +217,7 @@ function ContactSection() {
                   ¿Necesitas ayuda con tu encomienda?
                 </h2>
                 <p className="mt-4 max-w-2xl text-base font-medium leading-7 text-white/75">
-                  Comunícate con nuestro equipo para resolver consultas sobre rutas, registro, recepción o seguimiento.
+                  Llama a la agencia si tienes dudas sobre tu envío.
                 </p>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">

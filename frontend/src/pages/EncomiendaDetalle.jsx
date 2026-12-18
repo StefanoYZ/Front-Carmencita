@@ -47,7 +47,7 @@ function EncomiendaDetalle() {
       setMessage('');
       await callback();
     } catch (actionError) {
-      setError(getApiErrorMessage(actionError, 'No se pudo completar la operacion.'));
+      setError(getApiErrorMessage(actionError, 'No se pudo completar la operación.'));
     } finally {
       setLoading('');
     }
@@ -63,13 +63,13 @@ function EncomiendaDetalle() {
   });
 
   const handleAnular = () => {
-    const confirmed = window.confirm('¿Seguro que deseas anular esta encomienda?');
+    const confirmed = window.confirm('¿Anular esta encomienda?');
     if (!confirmed) return;
 
     runAction('anular', async () => {
       const result = await deleteEncomienda(id);
       setEncomienda((current) => ({ ...current, estado: result.estado || 'ANULADA' }));
-      setMessage(result.message || 'Encomienda anulada correctamente.');
+      setMessage(result.message || 'Encomienda anulada.');
     });
   };
 
@@ -84,7 +84,7 @@ function EncomiendaDetalle() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="page-title">Detalle de encomienda</h2>
-          <p className="page-subtitle">Datos completos y acciones SUNAT de la encomienda.</p>
+          <p className="page-subtitle">Consulta los datos del envío y su comprobante.</p>
         </div>
         <Link to={listPath}><Button variant="secondary">Volver al listado</Button></Link>
       </div>
@@ -100,12 +100,12 @@ function EncomiendaDetalle() {
           <Card>
             <div className="flex flex-wrap gap-2">
               <Button onClick={handleEmitir} disabled={encomienda.estado === 'ANULADA' || loading === 'boleta'}>
-                {loading === 'boleta' ? 'Emitiendo...' : 'Emitir boleta SUNAT'}
+                {loading === 'boleta' ? 'Emitiendo...' : 'Emitir boleta'}
               </Button>
               {canEditEncomienda(encomienda.estado) ? (
                  <Link to={`${listPath}/${id}/editar`}><Button variant="secondary">Editar</Button></Link>
               ) : (
-                <Button variant="secondary" disabled title="No editable: ya esta en transito o entregada">
+                <Button variant="secondary" disabled title="No puedes editar un envío en tránsito o entregado.">
                   Editar
                 </Button>
               )}
@@ -121,14 +121,15 @@ function EncomiendaDetalle() {
         <Card>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm text-gray-500">Boleta SUNAT</p>
+              <p className="text-sm text-gray-500">{boleta.titulo}</p>
               <h3 className="text-xl font-semibold text-brand-black">{boleta.serie}-{boleta.numero}</h3>
             </div>
-            <Badge tone="green">{boleta.estado}</Badge>
+            <Badge tone="green">{boleta.estadoVisible}</Badge>
           </div>
+          {boleta.mensaje && <p className="mt-3 text-sm text-brand-dark">{boleta.mensaje}</p>}
           <dl className="mt-5 grid gap-3 text-sm md:grid-cols-4">
             <div><dt className="text-gray-500">Hash</dt><dd className="font-medium">{boleta.hash || '-'}</dd></div>
-            <div><dt className="text-gray-500">CDR code</dt><dd className="font-medium">{boleta.cdr_code || '-'}</dd></div>
+            <div><dt className="text-gray-500">Código CDR</dt><dd className="font-medium">{boleta.cdr_code || '-'}</dd></div>
             <div><dt className="text-gray-500">Total</dt><dd className="font-medium">{formatCurrency(boleta.total)}</dd></div>
           </dl>
           {boleta.cdr_description && <Alert tone="info">{boleta.cdr_description}</Alert>}

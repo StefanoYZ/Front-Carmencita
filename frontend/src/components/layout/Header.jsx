@@ -56,7 +56,7 @@ function Header({ onOpenMobileMenu, mobileMenuOpen }) {
             onClick={handleLogout}
           >
             <LogOut size={16} />
-            <span className="hidden sm:inline">Cerrar sesion</span>
+            <span className="hidden sm:inline">Cerrar sesión</span>
           </button>
         </div>
       </div>

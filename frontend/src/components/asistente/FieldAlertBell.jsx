@@ -34,7 +34,7 @@ export default function FieldAlertBell({ warning, label, mode = 'chat' }) {
         type="button"
         onClick={handleClick}
         aria-label={label ? `Posible error en ${label}. Ver detalle` : 'Posible error. Ver detalle'}
-        title="CarmiBot detectó un posible error. Clic para ver el detalle."
+        title="Revisa el aviso de CarmiBot."
         className="absolute -right-2.5 -top-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 text-amber-600 shadow-[0_4px_12px_-2px_rgba(217,119,6,0.5)] ring-2 ring-amber-300 transition hover:scale-110 hover:bg-amber-200"
       >
         <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3">

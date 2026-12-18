@@ -8,6 +8,7 @@ import { getClienteByDni } from '../../services/clientes.service.js';
 import { getDestinos } from '../../services/destinosService.js';
 import { consultarDni } from '../../services/reniecService.js';
 import { ESTADOS_ENCOMIENDA } from '../../utils/encomiendas.js';
+import { statusLabel } from '../../utils/statusLabel.js';
 import { extractNombreFromReniecResponse, normalizeLocalClient } from '../../utils/reniec.js';
 
 function DocumentTypeSelect({ label, name, value, onChange, error }) {
@@ -124,7 +125,7 @@ function EncomiendaForm({
           updatePersonFromLocalClient(role, localClient);
           setReniecStatus((current) => ({
             ...current,
-            [role]: { tone: 'success', message: 'Datos autocompletados desde clientes.' },
+            [role]: { tone: 'success', message: 'Encontramos los datos del cliente. Revísalos antes de continuar.' },
           }));
           return;
         }
@@ -144,7 +145,7 @@ function EncomiendaForm({
       if (!nombre) {
         setReniecStatus((current) => ({
           ...current,
-          [role]: { tone: 'error', message: 'No se encontro informacion para este DNI.' },
+          [role]: { tone: 'error', message: 'No encontramos ese DNI. Revisa el número o escribe el nombre.' },
         }));
         return;
       }
@@ -157,7 +158,7 @@ function EncomiendaForm({
     } catch (error) {
       setReniecStatus((current) => ({
         ...current,
-        [role]: { tone: 'error', message: 'No se pudo consultar RENIEC, ingrese el nombre manualmente.' },
+        [role]: { tone: 'error', message: 'No pudimos consultar RENIEC. Escribe el nombre completo.' },
       }));
     }
   };
@@ -166,16 +167,16 @@ function EncomiendaForm({
     <form className="space-y-6" onSubmit={onSubmit}>
       {codigoEncomienda && (
         <Alert tone="info">
-          Codigo de encomienda: <strong>{codigoEncomienda}</strong>
+          Código de encomienda: <strong>{codigoEncomienda}</strong>
         </Alert>
       )}
 
       <FormSection title="Datos del remitente">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <DocumentTypeSelect label="Tipo documento" name="remitente_tipo_documento" value={form.remitente_tipo_documento} onChange={onChange} error={errors.remitente_tipo_documento} />
+          <DocumentTypeSelect label="Tipo de documento" name="remitente_tipo_documento" value={form.remitente_tipo_documento} onChange={onChange} error={errors.remitente_tipo_documento} />
           <div>
             <Input
-              label="Numero documento"
+              label="Número de documento"
               name="remitente_numero_documento"
               value={form.remitente_numero_documento}
               onChange={onChange}
@@ -188,18 +189,18 @@ function EncomiendaForm({
             <ReniecStatus status={reniecStatus.remitente} />
           </div>
           <Input label="Nombre completo" name="remitente_nombre" value={form.remitente_nombre} onChange={onChange} error={errors.remitente_nombre} required />
-          <Input label="Direccion" name="remitente_direccion" value={form.remitente_direccion} onChange={onChange} error={errors.remitente_direccion} />
-          <Input label="Telefono" name="remitente_telefono" value={form.remitente_telefono} onChange={onChange} inputMode="numeric" maxLength={9} error={errors.remitente_telefono} />
-          <Input label="Correo electronico" name="remitente_correo" value={form.remitente_correo} onChange={onChange} type="email" error={errors.remitente_correo} />
+          <Input label="Dirección" name="remitente_direccion" value={form.remitente_direccion} onChange={onChange} error={errors.remitente_direccion} />
+          <Input label="Teléfono" name="remitente_telefono" value={form.remitente_telefono} onChange={onChange} inputMode="numeric" maxLength={9} error={errors.remitente_telefono} />
+          <Input label="Correo electrónico" name="remitente_correo" value={form.remitente_correo} onChange={onChange} type="email" error={errors.remitente_correo} />
         </div>
       </FormSection>
 
       <FormSection title="Datos del destinatario">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <DocumentTypeSelect label="Tipo documento" name="destinatario_tipo_documento" value={form.destinatario_tipo_documento} onChange={onChange} error={errors.destinatario_tipo_documento} />
+          <DocumentTypeSelect label="Tipo de documento" name="destinatario_tipo_documento" value={form.destinatario_tipo_documento} onChange={onChange} error={errors.destinatario_tipo_documento} />
           <div>
             <Input
-              label="Numero documento"
+              label="Número de documento"
               name="destinatario_numero_documento"
               value={form.destinatario_numero_documento}
               onChange={onChange}
@@ -211,9 +212,9 @@ function EncomiendaForm({
             <ReniecStatus status={reniecStatus.destinatario} />
           </div>
           <Input label="Nombre completo" name="destinatario_nombre" value={form.destinatario_nombre} onChange={onChange} error={errors.destinatario_nombre} required />
-          <Input label="Direccion" name="destinatario_direccion" value={form.destinatario_direccion} onChange={onChange} error={errors.destinatario_direccion} />
-          <Input label="Telefono" name="destinatario_telefono" value={form.destinatario_telefono} onChange={onChange} inputMode="numeric" maxLength={9} error={errors.destinatario_telefono} />
-          <Input label="Correo electronico" name="destinatario_correo" value={form.destinatario_correo} onChange={onChange} type="email" error={errors.destinatario_correo} />
+          <Input label="Dirección" name="destinatario_direccion" value={form.destinatario_direccion} onChange={onChange} error={errors.destinatario_direccion} />
+          <Input label="Teléfono" name="destinatario_telefono" value={form.destinatario_telefono} onChange={onChange} inputMode="numeric" maxLength={9} error={errors.destinatario_telefono} />
+          <Input label="Correo electrónico" name="destinatario_correo" value={form.destinatario_correo} onChange={onChange} type="email" error={errors.destinatario_correo} />
         </div>
       </FormSection>
 
@@ -221,7 +222,7 @@ function EncomiendaForm({
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <LocationInput label="Origen" name="origen" value={form.origen} onChange={onChange} error={errors.origen} options={locationOptions} required />
           <LocationInput label="Destino" name="destino" value={form.destino} onChange={onChange} error={errors.destino} options={locationOptions} required />
-          <Input label="Descripcion" name="descripcion" value={form.descripcion} onChange={onChange} error={errors.descripcion} required />
+          <Input label="Descripción" name="descripcion" value={form.descripcion} onChange={onChange} error={errors.descripcion} required />
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-brand-black">Tipo de contenido</span>
             <select
@@ -233,8 +234,8 @@ function EncomiendaForm({
               <option value="">Seleccionar</option>
               <option value="DOCUMENTOS">Documentos</option>
               <option value="ROPA">Ropa</option>
-              <option value="ELECTRONICOS">Electronicos</option>
-              <option value="ELECTRODOMESTICOS">Electrodomesticos</option>
+              <option value="ELECTRONICOS">Electrónicos</option>
+              <option value="ELECTRODOMESTICOS">Electrodomésticos</option>
               <option value="ALIMENTOS">Alimentos</option>
               <option value="OTROS">Otros</option>
             </select>
@@ -274,7 +275,7 @@ function EncomiendaForm({
                 className="min-h-10 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-brand-black outline-none transition hover:border-brand-lime focus:border-brand-green focus:ring-2 focus:ring-brand-lime/50"
               >
                 {ESTADOS_ENCOMIENDA.map((estado) => (
-                  <option key={estado}>{estado}</option>
+                  <option key={estado} value={estado}>{statusLabel(estado)}</option>
                 ))}
               </select>
               {errors.estado && <span className="mt-1 block text-xs font-semibold text-brand-dark">{errors.estado}</span>}
@@ -296,8 +297,8 @@ function EncomiendaForm({
       {/* Explicacion del siguiente paso segun el modo del formulario. */}
       <p className="rounded-md border border-brand-lime/60 bg-brand-lime/15 px-4 py-3 text-sm font-semibold text-brand-dark">
         {mode === 'edit'
-          ? 'Siguiente paso: al guardar cambios se actualiza la encomienda. Si ya fue pagada o entregada, algunos campos no podran modificarse.'
-          : 'Siguiente paso: al registrar la encomienda se genera su codigo automaticamente. Luego podras cobrar el envio y emitir la boleta electronica desde el detalle.'}
+          ? 'Si el envío ya está pagado o entregado, solo puedes editar algunos datos.'
+          : 'Guarda el envío para obtener el código. Luego podrás cobrar y emitir la boleta desde el detalle.'}
       </p>
 
       <Button type="submit" disabled={loading}>

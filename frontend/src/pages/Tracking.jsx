@@ -1,6 +1,6 @@
 import React from 'react';  
 import { useState } from 'react';
-import Badge from '../components/common/Badge.jsx';
+import StatusBadge from '../components/common/StatusBadge.jsx';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
 import Input from '../components/common/Input.jsx';
@@ -13,8 +13,8 @@ function Tracking() {
     event.preventDefault();
     setEstado({
       codigo: codigo || 'ENC-001',
-      ubicacion: 'Centro de distribucion Lima',
-      estado: 'En transito',
+      ubicacion: 'Centro de distribución Lima',
+      estado: 'En tránsito',
       avance: 'Despacho confirmado hacia destino',
     });
   };
@@ -29,7 +29,7 @@ function Tracking() {
       <Card>
         <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={handleSubmit}>
           <div className="flex-1">
-            <Input label="Codigo de encomienda" value={codigo} onChange={(event) => setCodigo(event.target.value)} placeholder="ENC-001" />
+            <Input label="Código de encomienda" value={codigo} onChange={(event) => setCodigo(event.target.value)} placeholder="ENC-001" />
           </div>
           <Button type="submit">Consultar</Button>
         </form>
@@ -42,7 +42,7 @@ function Tracking() {
               <p className="text-sm text-gray-500">{estado.codigo}</p>
               <h3 className="text-xl font-semibold text-brand-black">{estado.ubicacion}</h3>
             </div>
-            <Badge tone="amber">{estado.estado}</Badge>
+            <StatusBadge value={estado.estado} tone="amber" />
           </div>
           <p className="mt-4 text-sm text-gray-600">{estado.avance}</p>
         </Card>

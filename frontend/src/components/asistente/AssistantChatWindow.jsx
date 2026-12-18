@@ -11,7 +11,7 @@ import { sendChatMessage } from '../../services/assistantService.js';
 const WELCOME_MESSAGE = {
   id: 'welcome',
   role: 'bot',
-  text: '¡Hola! Soy CarmiBot, el asistente virtual de Carmencita Express. ¿En qué te puedo ayudar hoy?',
+  text: '¡Hola! ¿Quieres cotizar un envío, rastrear un paquete o hacer otra consulta?',
 };
 
 let _msgCounter = 1;
@@ -52,9 +52,9 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
 
     const id = nextId();
     const cuerpo = warnings.map((w) => `• ${w}`).join('\n');
-    const text = 'Revisé los datos de tu paquete y noto algo que podría ser un error:\n\n'
+    const text = 'Revisa estos datos del paquete:\n\n'
       + `${cuerpo}\n\n`
-      + 'Si fue intencional puedes continuar, pero te recomiendo revisarlo antes de seguir. 😊';
+      + 'Si los datos son correctos, puedes continuar.';
 
     setShowQuickActions(false);
     setMessages((prev) => {
@@ -171,7 +171,7 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
         navigate('/pre-registro-exitoso', { state: { result, summary, autoPay: true } });
       }
     } catch {
-      addMessage('bot', 'Lo siento, tuve un problema al procesar tu mensaje. Por favor intenta de nuevo.');
+      addMessage('bot', 'No pude responder a tu mensaje. Vuelve a enviarlo.');
       setBotState('warning');
       setTimeout(() => setBotState('idle'), 2000);
     } finally {
@@ -197,14 +197,14 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
               : 'h-[min(520px,calc(100dvh-7rem))] w-[340px] max-w-[calc(100vw-2rem)]'
           }`}
           role="dialog"
-          aria-label="Asistente Virtual CarmiBot"
+          aria-label="Chat con CarmiBot"
         >
           {/* Header */}
           <div className="flex items-center gap-3 bg-gradient-to-r from-[#1f4d2f] to-[#3C5940] px-4 py-3">
             <CarmiBotAvatar state={botState} size={40} />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-black text-white">CarmiBot</p>
-              <p className="text-xs font-semibold text-[#A3CF84]">Asistente Virtual Carmencita Express</p>
+              <p className="text-xs font-semibold text-[#A3CF84]">Asistente de Carmencita Express</p>
             </div>
             <button
               type="button"

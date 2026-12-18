@@ -159,7 +159,7 @@ export function validatePublicShipmentForm(form) {
   [
     ['origen', 'El origen es obligatorio.'],
     ['destino', 'El destino es obligatorio.'],
-    ['descripcion', 'La descripcion es obligatoria.'],
+    ['descripcion', 'Describe el contenido del envío.'],
     ['tipo_contenido', 'Selecciona el tipo de contenido.'],
   ].forEach(([field, message]) => {
     if (!String(form[field] || '').trim()) {
@@ -181,7 +181,7 @@ export function validatePublicShipmentForm(form) {
       if (fragilityError) errors.fragilidad = fragilityError;
     }
     if (!String(form.orientacion_base || '').trim()) {
-      errors.orientacion_base = 'Selecciona la cara que ira hacia abajo.';
+      errors.orientacion_base = 'Elige la cara que servirá de base.';
     } else {
       const orientationError = validatePackageBaseOrientation({
         contentType: form.tipo_contenido,

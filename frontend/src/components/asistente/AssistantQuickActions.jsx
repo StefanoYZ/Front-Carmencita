@@ -1,14 +1,14 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Calculator, MapPin, Package, PackageCheck, RotateCcw, Search } from 'lucide-react';
+import { Calculator, ClipboardPenLine, MapPin, Package, PackageSearch, Truck } from 'lucide-react';
 
 const QUICK_ACTIONS = [
   { id: 'cotizar', label: 'Cotizar envío', icon: Calculator, message: 'Quiero cotizar un envío' },
-  { id: 'tracking', label: 'Consultar paquete', icon: Search, message: 'Quiero consultar el estado de mi paquete' },
+  { id: 'tracking', label: 'Consultar paquete', icon: PackageSearch, message: 'Quiero consultar el estado de mi paquete' },
   { id: 'horarios', label: 'Horarios y sedes', icon: MapPin, message: '¿Cuáles son los horarios de atención y dónde están las sedes?' },
   { id: 'contenido', label: 'Qué puedo enviar', icon: Package, message: '¿Qué tipo de contenido puedo enviar con Carmencita Express?' },
-  { id: 'recojo', label: 'Recojo externo', icon: RotateCcw, message: 'Quiero solicitar un recojo externo de encomienda' },
-  { id: 'preregistro', label: 'Hacer pre-registro', icon: PackageCheck, message: 'Quiero hacer un pre-registro de mi envío' },
+  { id: 'recojo', label: 'Recojo externo', icon: Truck, message: 'Quiero solicitar un recojo externo de encomienda' },
+  { id: 'preregistro', label: 'Hacer pre-registro', icon: ClipboardPenLine, message: 'Quiero hacer un pre-registro de mi envío' },
 ];
 
 export default function AssistantQuickActions({ onAction, disabled = false, compact = false }) {

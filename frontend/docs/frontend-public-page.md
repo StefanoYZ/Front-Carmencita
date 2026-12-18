@@ -1,132 +1,37 @@
-# Vista publica Carmencita Express
+# Navegación de Carmencita Express
 
-## Rutas creadas
+Para probar la web en tu equipo, sigue las [instrucciones de instalación](../README.md). Las rutas están en `src/routes/AppRoutes.jsx`.
 
-- `/`: landing publica para cliente externo.
-- `/registrar-envio`: vista publica preparada para registro externo.
-- `/tracking`: rastreo publico por codigo.
-- `/tracking/:codigo`: rastreo publico con codigo precargado.
-- `/cotizar`: cotizador visual publico.
+## Portal de clientes
 
-## Rutas internas/admin
+| Ruta | Qué puedes hacer |
+|---|---|
+| `/` | Consultar servicios, destinos, horarios y datos de contacto. |
+| `/cotizar` | Estimar el precio de un envío y pasar los datos al registro. |
+| `/registrar-envio` | Ingresar los datos de la encomienda y elegir cómo pagar. |
+| `/pre-registro-exitoso` | Consultar el código y las opciones de pago del pre-registro. |
+| `/registro-exitoso` | Consultar el envío registrado. La impresión requiere autorización. |
+| `/tracking` o `/tracking/:codigo` | Rastrear un envío. La segunda ruta incluye el código en la dirección. |
+| `/reclamos` | Presentar un reclamo o consultar un caso. |
 
-Las vistas internas quedan bajo `AdminLayout` en:
+`PublicLayout` reúne la cabecera, el contenido y el pie de página. Para cambiar la portada, revisa `HeroSection` y `HomeSections` en `src/components/public`. Los iconos están en `src/assets/icons`.
 
-- `/admin`
-- `/admin/clientes`
-- `/admin/encomiendas`
-- `/admin/encomiendas/nueva`
-- `/admin/encomiendas/buscar`
-- `/admin/encomiendas/:id`
-- `/admin/encomiendas/:id/editar`
-- `/admin/cotizaciones`
-- `/admin/sunat/boletas`
-- `/admin/reniec`
-- `/admin/payments`
-- `/admin/yape`
-- `/admin/tracking`
-- `/admin/optimizacion-carga`
+## Acceso del personal
 
-## Redirects de compatibilidad
+Entra por `/login`. Si abres `/admin`, `getRoleHomePath` elige la pantalla inicial según tu cuenta. Consulta `src/auth/accessControl.js` para revisar la navegación por rol.
 
-Se agregaron redirects temporales desde rutas internas antiguas:
+| Rol | Ruta de referencia |
+|---|---|
+| Administración general | `/admin/agencias`, `/admin/clientes`, `/admin/destinos`, `/admin/encomiendas` |
+| Administración de agencia | `/admin/agencias/mia` |
+| Secretaría | `/secretaria`, `/secretaria/reclamos` |
+| Estiba | `/admin/optimizacion-carga` |
+| Acceso técnico | `/admin/developer` |
 
-- `/clientes` -> `/admin/clientes`
-- `/encomiendas` -> `/admin/encomiendas`
-- `/encomiendas/nueva` -> `/admin/encomiendas/nueva`
-- `/encomiendas/buscar` -> `/admin/encomiendas/buscar`
-- `/encomiendas/:id` -> `/admin/encomiendas/:id`
-- `/encomiendas/:id/editar` -> `/admin/encomiendas/:id/editar`
-- `/cotizacion` y `/cotizaciones` -> `/admin/cotizaciones`
-- `/sunat`, `/sunat-boletas` y `/sunat/boletas` -> `/admin/sunat/boletas`
-- `/reniec` -> `/admin/reniec`
-- `/payments` -> `/admin/payments`
-- `/yape` -> `/admin/yape`
-- `/optimizacion-carga` -> `/admin/optimizacion-carga`
+Las direcciones antiguas, como `/encomiendas` y `/optimizacion-carga`, redirigen al portal interno. El acceso depende del rol y de los permisos de la cuenta.
 
-## Layouts
+## Comprobaciones
 
-- `src/layouts/PublicLayout.jsx`: header publico, contenido publico y footer simple.
-- `src/layouts/AdminLayout.jsx`: reutiliza `MainLayout` interno existente.
-
-## Imagen del camion
-
-La imagen del hero debe estar en:
-
-```text
-public/images/hero-camion.png
-```
-
-La landing la usa como background con:
-
-```text
-url('/images/hero-camion.png')
-```
-
-## SVG usados
-
-Los componentes publicos usan SVG desde:
-
-```text
-src/assets/icons/
-```
-
-Iconos usados: `logo.svg`, `telefono.svg`, `paquete.svg`, `confiable.svg`, `tiempo-rapido.svg`, `apoyo.svg`, `camion.svg`, `marcador-de-posicion.svg`, `pin-de-ubicacion.svg`, `peso.svg`, `fragil.svg` y `lupa.svg`.
-
-## Backend y variable de entorno
-
-Configurar:
-
-```env
-VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
-```
-
-El tracking publico usa el servicio existente:
-
-```text
-src/services/encomiendasService.js
-```
-
-Funcion:
-
-```text
-getEncomiendaByCodigo(codigo)
-```
-
-Endpoint consumido:
-
-```text
-GET ${VITE_API_BASE_URL}/encomiendas/codigo/{codigo}
-```
-
-No se modifico backend.
-
-## Cotizador publico
-
-El cotizador publico es visual por ahora. No calcula una tarifa real porque el endpoint actual de cotizacion interna trabaja con `encomienda_id`. Queda listo para conectarse a un endpoint publico de cotizacion cuando exista.
-
-## Como levantar frontend
-
-```powershell
-cd C:\Users\angel\Desktop\Front-Carmencita\frontend
-npm install
-npm run dev
-```
-
-## Pruebas manuales sugeridas
-
-1. Abrir `/` y validar landing publica, header, hero, beneficios, cotizador y tracking.
-2. Abrir `/tracking/D000000001` y confirmar que consulta el backend.
-3. Probar un codigo inexistente y validar el mensaje de no encontrado.
-4. Apagar backend y validar el mensaje de conexion.
-5. Abrir `/admin` y confirmar dashboard interno.
-6. Abrir `/admin/encomiendas` y confirmar CRUD/listado interno.
-7. Abrir `/admin/sunat/boletas`, `/admin/reniec`, `/admin/cotizaciones`, `/admin/payments` y `/admin/yape`.
-8. Probar desktop, tablet y movil sin scroll horizontal.
-
-## Confirmacion
-
-- Backend intacto.
-- Vistas internas no fueron eliminadas.
-- Rutas internas antiguas tienen redirects de compatibilidad.
-- Pagos, Yape, RENIEC backend y SUNAT backend no fueron modificados.
+1. En escritorio, abre **Servicios** y comprueba que llegas a la sección correspondiente. En móvil, abre el menú antes de elegir la sección.
+2. Recorre el [registro y el rastreo](frontend-public-flow.md) con el teclado. Comprueba que puedes cerrar el aviso de privacidad y volver al formulario.
+3. Abre una ruta interna sin iniciar sesión. Después, entra con una cuenta de prueba y comprueba que solo puedes consultar las agencias permitidas.

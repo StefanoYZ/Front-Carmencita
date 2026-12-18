@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { ClipboardList, Plus, Search, ShieldCheck, WalletCards } from 'lucide-react';
+import { ClipboardList, Plus, Search, CircleCheckBig, WalletCards, X } from 'lucide-react';
 import Alert from '../components/common/Alert.jsx';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
@@ -200,8 +200,8 @@ function Reclamos({ agencyId, agencyName = 'Agencia', caseBasePath }) {
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><p className="text-xs font-black uppercase tracking-widest text-brand-green">Atención de casos · {agencyName}</p><h2 className="page-title">Reclamos de la agencia</h2><p className="page-subtitle">Casos de esta agencia, su investigación y las soluciones registradas.</p></div>
-        {canCreate && <Button onClick={() => { setShowForm((current) => !current); setError(''); }}><Plus size={17} className="mr-2" />{showForm ? 'Cerrar registro' : 'Registrar presencialmente'}</Button>}
+        <div><p className="text-xs font-black uppercase tracking-widest text-brand-green">Atención de casos · {agencyName}</p><h2 className="page-title">Reclamos de la agencia</h2><p className="page-subtitle">Consulta el historial y la solución de cada caso.</p></div>
+          {canCreate && <Button onClick={() => { setShowForm((current) => !current); setError(''); }}>{showForm ? <X size={17} className="mr-2" aria-hidden="true" /> : <Plus size={17} className="mr-2" aria-hidden="true" />}{showForm ? 'Cerrar registro' : 'Registrar presencialmente'}</Button>}
       </header>
       {error && <Alert tone="error">{error}</Alert>}
       {message && <Alert tone="success">{message}</Alert>}
@@ -211,7 +211,7 @@ function Reclamos({ agencyId, agencyName = 'Agencia', caseBasePath }) {
           { label: 'Casos abiertos', value: openCases, Icon: ClipboardList, tone: 'text-brand-green', accent: 'border-l-brand-green', iconSurface: 'bg-brand-green/10' },
           { label: 'En investigación', value: reviewingCases, Icon: Search, tone: 'text-amber-700', accent: 'border-l-amber-400', iconSurface: 'bg-amber-50' },
           { label: 'Pago por verificar', value: paymentCases, Icon: WalletCards, tone: 'text-orange-700', accent: 'border-l-orange-400', iconSurface: 'bg-orange-50' },
-          { label: 'Resueltos o cerrados', value: resolvedCases, Icon: ShieldCheck, tone: 'text-green-800', accent: 'border-l-green-700', iconSurface: 'bg-green-50' },
+            { label: 'Resueltos o cerrados', value: resolvedCases, Icon: CircleCheckBig, tone: 'text-green-800', accent: 'border-l-green-700', iconSurface: 'bg-green-50' },
         ].map(({ label, value, Icon, tone, accent, iconSurface }) => <Card key={label} className={`flex items-center justify-between gap-3 border-l-4 ${accent}`}><div><p className="text-sm font-semibold text-brand-gray">{label}</p><strong className={`mt-1 block text-3xl font-black ${tone}`}>{value}</strong></div><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${iconSurface}`}><Icon className={tone} size={21} aria-hidden="true" /></span></Card>)}
       </div>
 

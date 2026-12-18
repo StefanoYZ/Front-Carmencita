@@ -1,164 +1,26 @@
-# Frontend CRUD de Encomiendas
+# Gestión interna de encomiendas
 
-## Variable de entorno
+Inicia la [aplicación local](../README.md) y entra con una cuenta de prueba. Administración general puede consultar varias agencias. Para trabajar con una sola, abre su ficha en `/admin/agencias/:agencyId`.
 
-El frontend consume el backend con:
+## Consultar y registrar
 
-```bash
-VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
-```
+| Acción | Ruta de la web | Solicitud a la API |
+|---|---|---|
+| Listar | `/admin/encomiendas` | `GET /api/v1/encomiendas` |
+| Crear | `/admin/encomiendas/nueva` | `POST /api/v1/encomiendas` |
+| Buscar por código | `/admin/encomiendas/buscar` | `GET /api/v1/encomiendas/interno/codigo/{codigo}` |
+| Ver el detalle | `/admin/encomiendas/:id` | `GET /api/v1/encomiendas/{id}` |
+| Guardar cambios | `/admin/encomiendas/:id/editar` | `PUT /api/v1/encomiendas/{id}` |
+| Anular | Lista o detalle | `DELETE /api/v1/encomiendas/{id}` |
 
-El CRUD de encomiendas debe leer siempre `VITE_API_BASE_URL`.
+Para registrar desde una agencia, usa `POST /api/v1/agencias/{agencyId}/encomiendas`. Elige el origen que corresponde a la agencia. Al ingresar el DNI, revisa los datos del cliente y completa el nombre si RENIEC no responde.
 
-## Levantar frontend
+Al guardar, la API asigna `codigo_encomienda`. El formulario interno solicita la cotización con `POST /api/v1/cotizaciones/calcular` y el identificador de la encomienda, por ejemplo `{"encomienda_id": 1}`. Revisa el importe antes de cobrar.
 
-```bash
-cd C:\Users\angel\Desktop\Front-Carmencita\frontend
-npm install
-npm run dev
-```
+## Editar y anular
 
-## Levantar backend
+Al editar, conserva el código del envío. La actualización excluye `id`, `codigo_encomienda`, `created_at` y `updated_at`. Los envíos en tránsito o entregados no admiten edición.
 
-```bash
-cd C:\Users\angel\Desktop\CarmencitaExpress
-.venv\Scripts\activate
-uvicorn app.main:app --reload --port 8000
-```
+Para anular una encomienda, pulsa **Anular** y confirma la acción. Comprueba que el estado cambia a `ANULADA` y que el registro sigue en la base de datos. Una encomienda anulada no admite cotizaciones ni boletas.
 
-## Listado
-
-Abrir `/encomiendas`.
-
-Consume:
-
-```http
-GET /api/v1/encomiendas
-```
-
-La tabla muestra codigo, remitente, destinatario, ruta, descripcion, peso, fragilidad, estado y acciones.
-
-## Crear encomienda
-
-Abrir `/encomiendas/nueva`.
-
-Consume:
-
-```http
-POST /api/v1/encomiendas
-```
-
-La creacion guarda en PostgreSQL mediante el backend. Si el backend falla, no se simula exito.
-
-## Autocompletado RENIEC
-
-En crear y editar, si el tipo de documento es `DNI` y el campo tiene 8 digitos, al salir del campo se consulta:
-
-```http
-GET /api/v1/reniec/{dni}
-```
-
-Se autocompleta:
-
-- `remitente_nombre`
-- `destinatario_nombre`
-
-Si RENIEC falla o no encuentra datos, se muestra aviso y se permite ingresar el nombre manualmente.
-
-## Editar encomienda
-
-Abrir `/encomiendas/{id}/editar`.
-
-Consume:
-
-```http
-GET /api/v1/encomiendas/{id}
-PUT /api/v1/encomiendas/{id}
-```
-
-El formulario no permite editar `codigo_encomienda`. En el payload de actualizacion no se envia `id`, `codigo_encomienda`, `created_at` ni `updated_at`.
-
-La actualizacion impacta PostgreSQL mediante backend.
-
-## Anular encomienda
-
-Desde listado o detalle, usar `Anular`.
-
-Consume:
-
-```http
-DELETE /api/v1/encomiendas/{id}
-```
-
-Antes de llamar al backend se pide confirmacion. Si el backend responde correctamente, el estado cambia a `ANULADA`. No se elimina visualmente sin respuesta exitosa.
-
-Backend realiza DELETE logico en PostgreSQL.
-
-## Buscar por codigo
-
-Abrir `/encomiendas/buscar`.
-
-Consume:
-
-```http
-GET /api/v1/encomiendas/codigo/{codigo}
-```
-
-## Cotizacion desde encomienda
-
-Desde listado o detalle se consume:
-
-```http
-POST /api/v1/cotizaciones/calcular
-```
-
-Body:
-
-```json
-{
-  "encomienda_id": 1
-}
-```
-
-Si la encomienda esta `ANULADA`, el frontend no permite cotizar.
-
-## SUNAT desde encomienda
-
-Desde listado o detalle se consume:
-
-```http
-POST /api/v1/sunat/boletas/emitir-desde-encomienda
-```
-
-Body:
-
-```json
-{
-  "encomienda_id": 1,
-  "confirmar_pago": true
-}
-```
-
-Si la respuesta mock trae `pdf_url`, se descarga el PDF mock. En beta se usa:
-
-```http
-POST /api/v1/sunat/boletas/beta/pdf-desde-encomienda
-POST /api/v1/sunat/boletas/beta/xml-desde-encomienda
-```
-
-Si la encomienda esta `ANULADA`, el frontend no permite emitir boleta.
-
-## Comprobacion en PostgreSQL
-
-- Crear debe insertar una fila en `encomiendas`.
-- Editar debe actualizar la fila correspondiente.
-- Anular debe cambiar `estado` a `ANULADA`.
-
-## Modulos no modificados
-
-Esta tarea no modifica:
-
-- Backend
-- Payments / Mercado Pago
-- Yape
-- Logica interna SUNAT
+Consulta la [guía de comprobantes](frontend-sunat-encomiendas.md) para comprobar la emisión y la descarga del PDF.

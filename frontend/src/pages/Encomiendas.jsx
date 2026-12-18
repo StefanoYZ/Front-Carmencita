@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Ban, Eye, FileSpreadsheet, FileText, Loader2, Pencil } from 'lucide-react';
+import { Ban, Eye, FileSpreadsheet, FileText, Loader2, Pencil, ReceiptText } from 'lucide-react';
 import Alert from '../components/common/Alert.jsx';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
@@ -21,10 +21,12 @@ import {
 } from '../services/sunatService.js';
 import { getApiErrorMessage } from '../services/apiClient.js';
 import { getAgencyReport, getAgencyShipments } from '../services/agenciasService.js';
-import { canEditEncomienda, getDimensions, normalizeEncomiendasList, sortEncomiendasByRecent } from '../utils/encomiendas.js';
+import { canEditEncomienda, ESTADOS_ENCOMIENDA, getDimensions, normalizeEncomiendasList, sortEncomiendasByRecent } from '../utils/encomiendas.js';
+import { statusLabel } from '../utils/statusLabel.js';
 import { downloadBlob } from '../utils/downloadBlob.js';
 import { formatDateInput, formatDateTime } from '../utils/formatDate.js';
 import { formatShipmentCode } from '../utils/formatShipmentCode.js';
+import { receiptLabel } from '../utils/sunatResponse.js';
 
 const PAGE_SIZE = 35;
 
@@ -50,10 +52,10 @@ function Encomiendas({ agencyId }) {
       const data = agencyId ? await getAgencyShipments(agencyId) : await getEncomiendas();
       setRows(normalizeEncomiendasList(data));
       if (normalizeEncomiendasList(data).length === 0) {
-        setMessage('No hay encomiendas registradas en PostgreSQL.');
+        setMessage('Aún no hay encomiendas registradas.');
       }
     } catch (loadError) {
-      setError(getApiErrorMessage(loadError, 'No se pudo listar encomiendas.'));
+      setError(getApiErrorMessage(loadError, 'No pudimos cargar las encomiendas. Actualiza la página.'));
     } finally {
       setLoading(false);
     }
@@ -114,7 +116,7 @@ function Encomiendas({ agencyId }) {
       const blob = agencyId ? await getAgencyReport(agencyId, format, filters) : await exportarReporteEncomiendas(format, filters);
       const dateSuffix = filters.fecha || new Date().toISOString().slice(0, 10);
       downloadBlob(blob, `reporte_encomiendas_${dateSuffix}.${format === 'excel' ? 'xlsx' : 'pdf'}`);
-      setMessage(`Reporte ${format === 'excel' ? 'Excel' : 'PDF'} descargado correctamente.`);
+      setMessage(`Reporte ${format === 'excel' ? 'Excel' : 'PDF'} descargado.`);
     } catch (exportError) {
       setError(getApiErrorMessage(exportError, 'No se pudo exportar el reporte.'));
     } finally {
@@ -134,22 +136,27 @@ function Encomiendas({ agencyId }) {
       setMessage('');
       const result = await emitirBoletaDesdeEncomienda({ encomienda_id: row.id, confirmar_pago: true });
       const formattedCode = formatShipmentCode(result.codigo_encomienda || row.codigo_encomienda);
+      const receipt = `${receiptLabel(result)} ${result.serie}-${result.numero}`;
+      if (!result.success) {
+        setError(`${receipt}: no pudimos confirmar la emisión. Revisa el detalle del envío.`);
+        return;
+      }
 
       if (result.pdf_url) {
         const pdf = await descargarPdfMock(result.pdf_url, result.serie, result.numero);
         downloadBlob(pdf, `boleta_${result.serie}_${result.numero}_${formattedCode}.pdf`);
-        setMessage(`Boleta ${result.serie}-${result.numero} emitida y PDF descargado para ${formattedCode}.`);
+        setMessage(`${receipt}. Descargaste el PDF del envío ${formattedCode}.`);
         return;
       }
 
       if (result.ambiente === 'beta') {
         const pdf = await generarPdfBetaDesdeEncomienda({ encomienda_id: row.id, confirmar_pago: true });
         downloadBlob(pdf, `boleta_${formattedCode}.pdf`);
-        setMessage(`Boleta ${result.serie}-${result.numero} emitida y PDF descargado para ${formattedCode}.`);
+        setMessage(`${receipt}. Descargaste el PDF del envío ${formattedCode}.`);
         return;
       }
 
-      setMessage(`Boleta ${result.serie}-${result.numero} emitida para ${formattedCode}, pero la respuesta no trajo PDF disponible.`);
+      setMessage(`${receipt} del envío ${formattedCode}. El PDF no está disponible. Intenta descargarlo más tarde.`);
     } catch (sunatError) {
       setError(getApiErrorMessage(sunatError, 'No se pudo emitir o descargar la boleta SUNAT.'));
     } finally {
@@ -158,7 +165,7 @@ function Encomiendas({ agencyId }) {
   };
 
   const handleAnular = async (row) => {
-    const confirmed = window.confirm('¿Seguro que deseas anular esta encomienda?');
+    const confirmed = window.confirm('¿Anular esta encomienda?');
     if (!confirmed) return;
 
     try {
@@ -173,9 +180,9 @@ function Encomiendas({ agencyId }) {
             : item,
         ),
       );
-      setMessage(result.message || 'Encomienda anulada correctamente.');
+      setMessage(result.message || 'Encomienda anulada.');
     } catch (deleteError) {
-      setError(getApiErrorMessage(deleteError, 'Error al anular la encomienda.'));
+      setError(getApiErrorMessage(deleteError, 'No pudimos anular la encomienda. Revisa su estado.'));
     } finally {
       setActionLoading('');
     }
@@ -183,7 +190,7 @@ function Encomiendas({ agencyId }) {
 
   const columns = [
     {
-      header: 'Codigo',
+      header: 'Código',
       accessor: 'codigo_encomienda',
       cell: (row) => <span className="font-black text-brand-black">{formatShipmentCode(row.codigo_encomienda)}</span>,
     },
@@ -209,7 +216,7 @@ function Encomiendas({ agencyId }) {
       ),
     },
     {
-      header: 'Descripcion',
+      header: 'Descripción',
       accessor: 'descripcion',
       wrap: true,
       className: 'max-w-[200px]',
@@ -254,7 +261,7 @@ function Encomiendas({ agencyId }) {
           <div className="flex flex-nowrap items-center justify-end gap-1.5">
             <IconAction icon={Eye} label="Ver detalle" onClick={() => navigate(`${agencyPath}/encomiendas/${row.id}`)} />
             <IconAction
-              icon={FileText}
+              icon={ReceiptText}
               label="Emitir boleta"
               loading={actionLoading === `emitir-${row.id}`}
               disabled={anulada || actionLoading === `emitir-${row.id}`}
@@ -262,7 +269,7 @@ function Encomiendas({ agencyId }) {
             />
             <IconAction
               icon={Pencil}
-              label={editable ? 'Editar' : 'No editable: ya esta en transito o entregada'}
+              label={editable ? 'Editar' : 'No puedes editar un envío en tránsito o entregado.'}
               disabled={!editable}
               onClick={() => navigate(`${agencyPath}/encomiendas/${row.id}/editar`)}
             />
@@ -285,7 +292,7 @@ function Encomiendas({ agencyId }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="page-title">Encomiendas</h2>
-          <p className="page-subtitle">{agencyId ? 'Solo las encomiendas de esta agencia.' : 'Listado conectado a FastAPI y PostgreSQL.'}</p>
+          <p className="page-subtitle">{agencyId ? 'Envíos de esta agencia.' : 'Envíos de todas las agencias.'}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to={`${agencyPath}/encomiendas/buscar`}><Button variant="secondary">Buscar por código</Button></Link>
@@ -335,11 +342,11 @@ function Encomiendas({ agencyId }) {
               name="texto"
               value={filters.texto}
               onChange={updateFilter}
-              placeholder="Codigo, remitente, destino..."
+              placeholder="Código, remitente, destino..."
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-brand-black">Dia</span>
+            <span className="mb-1.5 block text-sm font-medium text-brand-black">Día</span>
             <input
               className="min-h-10 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-brand-black outline-none transition hover:border-brand-lime focus:border-brand-green focus:ring-2 focus:ring-brand-lime/50"
               name="fecha"
@@ -357,13 +364,9 @@ function Encomiendas({ agencyId }) {
               onChange={updateFilter}
             >
               <option value="">Todos</option>
-              <option value="REGISTRADA">REGISTRADA</option>
-              <option value="COTIZADA">COTIZADA</option>
-              <option value="PAGO_CONFIRMADO">PAGO_CONFIRMADO</option>
-              <option value="BOLETA_EMITIDA">BOLETA_EMITIDA</option>
-              <option value="EN_TRANSITO">EN_TRANSITO</option>
-              <option value="ENTREGADA">ENTREGADA</option>
-              <option value="ANULADA">ANULADA</option>
+              {ESTADOS_ENCOMIENDA.map((estado) => (
+                <option key={estado} value={estado}>{statusLabel(estado)}</option>
+              ))}
             </select>
           </label>
           <Button variant="ghost" onClick={clearFilters}>Limpiar</Button>

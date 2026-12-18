@@ -10,8 +10,8 @@ function PublicLayout() {
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    const leaveTimer = window.setTimeout(() => setLeaving(true), 750);
-    const finishTimer = window.setTimeout(() => setLoading(false), 1050);
+    const leaveTimer = window.setTimeout(() => setLeaving(true), 1500);
+    const finishTimer = window.setTimeout(() => setLoading(false), 1800);
     return () => {
       window.clearTimeout(leaveTimer);
       window.clearTimeout(finishTimer);

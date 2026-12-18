@@ -222,13 +222,13 @@ function ReclamosPublicPage() {
     }
   }
 
-  if (loading) return <div className="mx-auto max-w-4xl px-4 py-10"><Loader label="Cargando atención de reclamos…" /></div>;
+  if (loading) return <div className="mx-auto max-w-4xl px-4 py-10"><Loader label="Cargando reclamos…" /></div>;
 
   return (
     <main className="min-h-[70vh] bg-brand-surface px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl space-y-6">
         <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-brand-green"><ArrowLeft size={16} />Volver al inicio</Link>
-        <header><p className="text-xs font-black uppercase tracking-widest text-brand-green">Atención al cliente</p><h1 className="mt-1 text-3xl font-black text-brand-black">Reclamos de encomiendas</h1><p className="mt-2 text-brand-gray">Consulta tu agencia, contáctala directamente o registra un caso para que podamos revisarlo.</p></header>
+        <header><p className="text-xs font-black uppercase tracking-widest text-brand-green">Atención al cliente</p><h1 className="mt-1 text-3xl font-black text-brand-black">Reclamos de encomiendas</h1><p className="mt-2 text-brand-gray">Llama a la agencia de origen o presenta un reclamo en línea.</p></header>
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Opciones de reclamo">
           <button type="button" role="tab" aria-selected={mode === 'crear'} className={`rounded-xl px-4 py-2 text-sm font-bold ${mode === 'crear' ? 'bg-brand-dark text-white' : 'bg-white text-brand-dark'}`} onClick={() => setMode('crear')}>Presentar reclamo</button>
           <button type="button" role="tab" aria-selected={mode === 'consultar'} className={`rounded-xl px-4 py-2 text-sm font-bold ${mode === 'consultar' ? 'bg-brand-dark text-white' : 'bg-white text-brand-dark'}`} onClick={() => setMode('consultar')}>Consultar un caso</button>
@@ -239,13 +239,13 @@ function ReclamosPublicPage() {
         {mode === 'crear' ? (
           <div className="space-y-5">
             <Card>
-              <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-lime/25 text-brand-green"><Building2 size={20} /></span><div><h2 className="font-black text-brand-black">Elige dónde enviaste tu encomienda</h2><p className="text-sm text-brand-gray">Puedes llamar directamente o dejar el reclamo en línea.</p></div></div>
+              <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-lime/25 text-brand-green"><Building2 size={20} /></span><div><h2 className="font-black text-brand-black">Elige dónde enviaste tu encomienda</h2><p className="text-sm text-brand-gray">Busca la agencia de origen en la lista.</p></div></div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {agencies.map((agency) => <label key={agency.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${Number(form.agency_id) === agency.id ? 'border-brand-green bg-brand-lime/10 ring-2 ring-brand-green/20' : 'border-gray-200 bg-white hover:border-brand-lime'}`}>
                   <input type="radio" name="agency_id" value={agency.id} checked={Number(form.agency_id) === agency.id} onChange={updateForm} className="mt-1 accent-green-700" />
-                  <span className="min-w-0 flex-1"><strong className="block text-brand-black">{agency.place}</strong><span className="mt-1 block text-sm text-brand-gray">{agency.address || 'Dirección no registrada'}</span>{agency.phone ? <a href={`tel:${agency.phone}`} className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-brand-green" onClick={(click) => click.stopPropagation()}><Phone size={14} />Llamar {agency.phone}</a> : <span className="mt-2 block text-xs text-brand-gray">Esta agencia no tiene teléfono publicado; puedes dejar tu reclamo aquí.</span>}</span>
+                  <span className="min-w-0 flex-1"><strong className="block text-brand-black">{agency.place}</strong><span className="mt-1 block text-sm text-brand-gray">{agency.address || 'Dirección no registrada'}</span>{agency.phone ? <a href={`tel:${agency.phone}`} className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-brand-green" onClick={(click) => click.stopPropagation()}><Phone size={14} />Llamar {agency.phone}</a> : <span className="mt-2 block text-xs text-brand-gray">La agencia no tiene teléfono publicado. Usa el formulario para presentar tu reclamo.</span>}</span>
                 </label>)}
-                {!agencies.length && <p className="text-sm text-brand-gray">No hay agencias activas publicadas actualmente.</p>}
+                {!agencies.length && <p className="text-sm text-brand-gray">No hay agencias disponibles. Inténtalo más tarde.</p>}
               </div>
             </Card>
 
@@ -268,12 +268,12 @@ function ReclamosPublicPage() {
                 <div className="md:col-span-2"><Button type="submit" disabled={saving || senderLookup.loading || !agencies.length || !notice}>{saving ? 'Enviando…' : 'Enviar reclamo'}</Button></div>
               </form>
             </Card>
-            {createdCase && <Card><h2 className="font-black text-brand-black">Tu número de caso</h2><p className="mt-2 text-2xl font-black text-brand-green">{createdCase.case_code}</p><p className="mt-1 text-sm text-brand-gray">Guarda el número de caso para encontrarlo fácilmente. También puedes buscar tus casos por encomienda o DNI.</p></Card>}
+            {createdCase && <Card><h2 className="font-black text-brand-black">Tu número de caso</h2><p className="mt-2 text-2xl font-black text-brand-green">{createdCase.case_code}</p><p className="mt-1 text-sm text-brand-gray">Guarda este número para consultar tu caso. También puedes buscarlo con el código de envío o el DNI.</p></Card>}
           </div>
         ) : (
           <Card>
             <h2 className="text-lg font-black text-brand-black">Consulta el estado de tu caso</h2>
-            <p className="mt-2 text-sm text-brand-gray">Completa cualquiera de estos datos. Si ingresas más de uno, deben coincidir con el mismo caso.</p>
+            <p className="mt-2 text-sm text-brand-gray">Ingresa un dato para buscar. Si usas varios, deben corresponder al mismo caso.</p>
             <form className="mt-4 grid gap-4 md:grid-cols-3" onSubmit={handleLookup}>
               <Input label="Número de caso" value={lookup.case_code} onChange={(event) => setLookup({ ...lookup, case_code: event.target.value })} />
               <Input label="Código de encomienda" value={lookup.shipment_code} onChange={(event) => setLookup({ ...lookup, shipment_code: event.target.value })} />

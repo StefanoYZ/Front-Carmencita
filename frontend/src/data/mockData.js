@@ -12,7 +12,7 @@ export const clientesMock = [
 ];
 
 export const encomiendasMock = [
-  { id: 'ENC-001', remitente: 'Mariana Torres', destinatario: 'Luis Vera', destino: 'Cusco', peso: 12, estado: 'En transito' },
+  { id: 'ENC-001', remitente: 'Mariana Torres', destinatario: 'Luis Vera', destino: 'Cusco', peso: 12, estado: 'En tránsito' },
   { id: 'ENC-002', remitente: 'Carlos Meza', destinatario: 'Ana Ruiz', destino: 'Arequipa', peso: 6.5, estado: 'Registrada' },
   { id: 'ENC-003', remitente: 'Textiles Misti', destinatario: 'Rosa Paredes', destino: 'Puno', peso: 22, estado: 'Entregada' },
 ];
@@ -20,7 +20,7 @@ export const encomiendasMock = [
 export const paquetesMock = [
   { id: 'PK-101', descripcion: 'Caja repuestos', peso: 14, volumen: '0.12 m3', prioridad: 'Alta' },
   { id: 'PK-102', descripcion: 'Documentos', peso: 1.2, volumen: '0.01 m3', prioridad: 'Media' },
-  { id: 'PK-103', descripcion: 'Equipo electronico', peso: 8, volumen: '0.08 m3', prioridad: 'Alta' },
+  { id: 'PK-103', descripcion: 'Equipo electrónico', peso: 8, volumen: '0.08 m3', prioridad: 'Alta' },
   { id: 'PK-104', descripcion: 'Mercaderia surtida', peso: 31, volumen: '0.25 m3', prioridad: 'Normal' },
 ];
 

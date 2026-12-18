@@ -21,13 +21,13 @@ export function buildPageList(current, total) {
 const NAV_BTN =
   'flex h-9 min-w-9 items-center justify-center rounded-lg border border-gray-200 bg-white px-2 text-sm font-bold text-brand-dark transition hover:border-brand-green hover:bg-brand-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-green disabled:cursor-not-allowed disabled:opacity-40';
 
-export default function Pagination({ page, pageCount, onChange, label = 'Paginacion' }) {
+export default function Pagination({ page, pageCount, onChange, label = 'Paginación' }) {
   if (pageCount <= 1) return null;
   const pages = buildPageList(page, pageCount);
 
   return (
     <nav className="flex items-center gap-1.5" aria-label={label}>
-      <button type="button" className={NAV_BTN} onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Pagina anterior">
+      <button type="button" className={NAV_BTN} onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Página anterior">
         <ChevronLeft size={16} aria-hidden="true" />
       </button>
       {pages.map((p, index) =>
@@ -40,7 +40,7 @@ export default function Pagination({ page, pageCount, onChange, label = 'Paginac
             key={p}
             type="button"
             onClick={() => onChange(p)}
-            aria-label={`Pagina ${p}`}
+            aria-label={`Página ${p}`}
             aria-current={p === page ? 'page' : undefined}
             className={
               p === page
@@ -52,7 +52,7 @@ export default function Pagination({ page, pageCount, onChange, label = 'Paginac
           </button>
         ),
       )}
-      <button type="button" className={NAV_BTN} onClick={() => onChange(page + 1)} disabled={page >= pageCount} aria-label="Pagina siguiente">
+      <button type="button" className={NAV_BTN} onClick={() => onChange(page + 1)} disabled={page >= pageCount} aria-label="Página siguiente">
         <ChevronRight size={16} aria-hidden="true" />
       </button>
     </nav>

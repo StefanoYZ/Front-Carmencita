@@ -1,8 +1,8 @@
 import React from 'react';
 
 const steps = [
-  { number: 1, label: 'Datos del envio' },
-  { number: 2, label: 'Confirmacion y pago' },
+  { number: 1, label: 'Datos del envío' },
+  { number: 2, label: 'Confirmación y pago' },
 ];
 
 function StepIndicator({ currentStep = 1 }) {
@@ -15,7 +15,7 @@ function StepIndicator({ currentStep = 1 }) {
 
           return (
             <React.Fragment key={step.number}>
-              <div className="flex min-w-0 items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3" aria-current={active ? 'step' : undefined}>
                 <span
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-black transition ${
                     active || done

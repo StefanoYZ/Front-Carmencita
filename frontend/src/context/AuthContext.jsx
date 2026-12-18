@@ -43,7 +43,7 @@ export function AuthProvider({ children }) {
       logout();
       navigate('/login', {
         replace: true,
-        state: { sessionMessage: 'La sesión venció. Ingresa nuevamente.' },
+        state: { sessionMessage: 'Tu sesión venció. Vuelve a iniciar sesión.' },
       });
     };
 

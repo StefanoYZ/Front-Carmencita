@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import BenefitsBar from './BenefitsBar.jsx';
-import packageIcon from '../../assets/icons/paquete.svg';
+import { PackagePlus } from 'lucide-react';
 
 function HeroSection() {
   return (
@@ -17,19 +17,19 @@ function HeroSection() {
       <div className="relative mx-auto flex min-h-[560px] max-w-7xl flex-col justify-center px-4 py-12 sm:px-6 lg:min-h-[600px] lg:px-8">
         <div className="public-hero-content max-w-[600px]">
           <h1 className="text-[36px] font-black leading-[1.12] text-white drop-shadow-sm sm:text-6xl lg:text-[58px] xl:text-[62px]">
-            Enviamos lo que te importa
-            <span className="mt-3 block text-[#A3CF84]">seguro y a tiempo</span>
+            Encomiendas entre
+            <span className="mt-3 block text-brand-lime">Trujillo y Angasmarca</span>
           </h1>
           <div className="public-hero-accent mt-9 h-1.5 w-24 rounded-full bg-[#A3CF84] sm:h-2 sm:w-28" />
           <p className="mt-6 max-w-xl text-base font-semibold leading-7 text-white/90 sm:text-lg">
-            Conectamos Trujillo con Angasmarca y mas destinos, brindamos un servicio confiable, rapido y eficiente para tus encomiendas.
+            Consulta las paradas de la ruta y calcula cuánto cuesta enviar un sobre o un paquete.
           </p>
           <Link
             to="/registrar-envio"
             className="mt-8 inline-flex min-h-14 items-center gap-3 rounded-lg bg-[#28A745] px-6 py-4 text-base font-black text-white shadow-xl shadow-black/20 transition hover:-translate-y-0.5 hover:bg-[#3C5940] sm:text-lg"
           >
-            <img src={packageIcon} alt="" className="h-8 w-8 brightness-0 invert" />
-            Registro de envio
+            <PackagePlus size={32} aria-hidden="true" />
+            Registrar un envío
           </Link>
         </div>
 

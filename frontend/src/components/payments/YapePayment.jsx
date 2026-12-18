@@ -1,38 +1,14 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { apiBaseURL } from '../../services/apiClient.js';
 import { sanitizeDigits } from '../../utils/shipmentValidation.js';
 
-function getPaymentErrorMessage(data, fallback) {
-  if (Array.isArray(data?.detail)) {
-    return data.detail.map((item) => item.msg || JSON.stringify(item)).join(' ');
-  }
-  return data?.detail || data?.message || data?.mensaje || fallback;
-}
-
-async function readPaymentResponse(response, fallback) {
-  const text = await response.text();
-  const data = text
-    ? (() => {
-        try {
-          return JSON.parse(text);
-        } catch {
-          return { message: text };
-        }
-      })()
-    : {};
-
-  if (!response.ok) {
-    throw new Error(getPaymentErrorMessage(data, fallback));
-  }
-
-  return data;
-}
+import { paymentMessage, paymentStatus, readPaymentResponse } from './paymentResponse.js';
 
 function validateYapePhone(value) {
   const phone = String(value || '').trim();
   if (!phone) return 'El celular asociado a Yape es obligatorio.';
-  if (!/^\d+$/.test(phone)) return 'El celular solo debe contener numeros.';
-  if (phone.length !== 9) return 'El celular asociado a Yape debe tener 9 digitos.';
+  if (!/^\d+$/.test(phone)) return 'El celular solo debe contener números.';
+  if (phone.length !== 9) return 'El celular asociado a Yape debe tener 9 dígitos.';
   return '';
 }
 
@@ -52,6 +28,7 @@ export default function YapePayment({
   const [resultado, setResultado] = useState(null);
   const [message, setMessage] = useState('');
   const phoneError = phoneNumber ? validateYapePhone(phoneNumber) : '';
+  const fieldId = useId();
 
   const loadMercadoPagoSDK = () => {
     return new Promise((resolve, reject) => {
@@ -90,7 +67,7 @@ export default function YapePayment({
 
       await loadMercadoPagoSDK();
       const keyResponse = await fetch(`${apiBaseURL}/payments/public-key`);
-      const keyData = await readPaymentResponse(keyResponse, 'No se pudo obtener la Public Key.');
+      const keyData = await readPaymentResponse(keyResponse, 'No pudimos iniciar el pago. Elige otro medio o inténtalo más tarde.');
       const mp = new window.MercadoPago(keyData.publicKey, { locale: 'es-PE' });
       const yape = mp.yape({ otp, phoneNumber });
       const yapeToken = await yape.create();
@@ -111,26 +88,26 @@ export default function YapePayment({
         }),
       });
 
-      const data = await readPaymentResponse(response, 'No se pudo procesar el pago con Yape.');
+      const data = await readPaymentResponse(response, 'No pudimos confirmar el pago. Revisa tus movimientos en Yape antes de volver a pagar.');
 
-      const status = data?.status || data?.data?.status || data?.response?.status;
+      const status = paymentStatus(data);
 
       if (status === 'approved') {
         setResultado('approved');
-        setMessage('Pago con Yape aprobado.');
+        setMessage(data.simulated ? 'Pago de prueba aprobado. No hubo cobro.' : 'Pago con Yape aprobado.');
         onApproved?.(data);
       } else if (status === 'pending') {
         setResultado('pending');
-        setMessage('Pago con Yape pendiente de validacion.');
+        setMessage(data.simulated ? 'Pago de prueba pendiente. No hubo cobro.' : 'Pago con Yape pendiente. Espera la confirmación antes de volver a pagar.');
         onPending?.(data);
       } else {
         setResultado('rejected');
-        setMessage('Pago con Yape rechazado.');
+        setMessage(data.simulated ? 'Pago de prueba rechazado. Revisa los datos de prueba.' : 'Pago con Yape rechazado. Revisa el celular y el código de aprobación.');
         onRejected?.(data);
       }
     } catch (error) {
       setResultado('error');
-      setMessage(error?.message || 'Error procesando el pago con Yape.');
+      setMessage(paymentMessage(error));
       onError?.(error);
     } finally {
       setLoading(false);
@@ -141,41 +118,46 @@ export default function YapePayment({
     <div className="min-h-[328px] rounded-md bg-white">
       <h2 className="mb-4 text-xl font-black text-brand-dark">Pagar con Yape</h2>
 
-      <label className="mb-2 block text-sm font-bold text-brand-black">Celular asociado a Yape</label>
+      <label htmlFor={`${fieldId}-phone`} className="mb-2 block text-sm font-bold text-brand-black">Celular asociado a Yape</label>
       <input
+        id={`${fieldId}-phone`}
+        aria-invalid={Boolean(phoneError)}
+        aria-describedby={`${fieldId}-phone-error`}
         type="text"
         value={phoneNumber}
         onChange={(event) => setPhoneNumber(sanitizeDigits(event.target.value, 9))}
-        placeholder="Ej: Ingresa tu numero Yape"
+        placeholder="Ejemplo: 987654321"
         inputMode="numeric"
         maxLength={9}
         className={`min-h-11 w-full rounded-md border px-3 py-2 text-sm text-brand-black outline-none transition hover:border-brand-lime focus:border-brand-green focus:ring-2 focus:ring-brand-lime/50 ${
           phoneError ? 'border-red-300 bg-red-50/40' : 'border-gray-200'
         }`}
       />
-      <p className={`mb-4 mt-1 min-h-4 text-xs font-semibold ${phoneError ? 'text-red-600' : 'text-transparent'}`}>
+      <p id={`${fieldId}-phone-error`} className={`mb-4 mt-1 min-h-4 text-xs font-semibold ${phoneError ? 'text-red-600' : 'text-transparent'}`}>
         {phoneError || ''}
       </p>
 
-      <label className="mb-2 block text-sm font-bold text-brand-black">Codigo de aprobacion</label>
+      <label htmlFor={`${fieldId}-otp`} className="mb-2 block text-sm font-bold text-brand-black">Código de aprobación</label>
       <input
+        id={`${fieldId}-otp`}
+        aria-describedby={`${fieldId}-otp-hint`}
         type="text"
         value={otp}
         onChange={(event) => setOtp(sanitizeDigits(event.target.value, 6))}
-        placeholder="Ej: 123456"
+        placeholder="Ejemplo: 123456"
         inputMode="numeric"
         maxLength={6}
         className="mb-4 min-h-11 w-full rounded-md border border-gray-200 px-3 py-2 text-sm text-brand-black outline-none transition hover:border-brand-lime focus:border-brand-green focus:ring-2 focus:ring-brand-lime/50"
       />
 
-      <p className="mb-4 text-sm leading-6 text-brand-gray">
-        Abre tu app Yape, genera tu codigo de aprobacion (6 digitos) e ingresalo aqui.
+      <p id={`${fieldId}-otp-hint`} className="mb-4 text-sm leading-6 text-brand-gray">
+        Genera el código de aprobación en Yape e ingresa aquí los 6 dígitos.
       </p>
 
       <button
         type="button"
         onClick={handleYapePayment}
-        disabled={loading || !phoneNumber || Boolean(phoneError) || otp.length !== 6}
+        disabled={loading || resultado === 'approved' || resultado === 'pending' || !phoneNumber || Boolean(phoneError) || otp.length !== 6}
         className="min-h-11 w-full rounded-md bg-brand-green px-4 py-2 text-sm font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading ? 'Procesando...' : 'Pagar con Yape'}
@@ -183,7 +165,7 @@ export default function YapePayment({
 
       {resultado && (
         <div
-          className={`mt-4 rounded-md p-4 text-center font-semibold ${
+          role="status" className={`mt-4 rounded-md p-4 text-center font-semibold ${
             resultado === 'approved'
               ? 'bg-brand-lime/25 text-brand-dark'
               : resultado === 'pending'

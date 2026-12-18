@@ -58,8 +58,8 @@ function Cotizacion() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="page-title">Cotizacion</h2>
-        <p className="page-subtitle">Calculo referencial de tarifa en soles.</p>
+        <h2 className="page-title">Cotización</h2>
+        <p className="page-subtitle">Calcula el precio estimado del envío en soles.</p>
       </div>
 
       <Card className="overflow-hidden">
@@ -105,7 +105,7 @@ function Cotizacion() {
                   <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-lime/30 text-sm font-black text-brand-dark">TC</span>
                   <div>
                     <p className="font-semibold text-brand-black">Tarjeta</p>
-                    <p className="text-sm text-brand-gray">Credito o debito</p>
+                    <p className="text-sm text-brand-gray">Crédito o débito</p>
                   </div>
                 </div>
               </button>
@@ -123,7 +123,7 @@ function Cotizacion() {
                   <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-lime/30 text-sm font-black text-brand-dark">YP</span>
                   <div>
                     <p className="font-semibold text-brand-dark">Yape</p>
-                    <p className="text-sm text-brand-gray">Celular y codigo de aprobacion</p>
+                    <p className="text-sm text-brand-gray">Celular y código de aprobación</p>
                   </div>
                 </div>
               </button>

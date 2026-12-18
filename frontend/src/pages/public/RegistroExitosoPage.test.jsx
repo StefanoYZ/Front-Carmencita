@@ -225,7 +225,7 @@ describe('RegistroExitosoPage', () => {
     // El selector de base aparece dentro de la misma vista de pago.
     expect(screen.getByTestId('base-selector')).toBeInTheDocument();
     // Y el pago queda bloqueado hasta seleccionarla.
-    expect(screen.getByText(/selecciona la cara\/base del paquete/i)).toBeInTheDocument();
+    expect(screen.getByText(/selecciona la base del paquete/i)).toBeInTheDocument();
   });
 
   it('tras confirmar pre-registro online muestra opciones de impresion', async () => {

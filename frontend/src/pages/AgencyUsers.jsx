@@ -65,7 +65,7 @@ function AgencyUsers({ agency, isGlobalAdmin, onAgencyChange }) {
         setMessage('Administrador de agencia creado y asignado.');
       } else {
         await createAgencyUser(agency.id, { ...payload, role: form.role });
-        setMessage('Usuario creado dentro de esta agencia.');
+        setMessage('Usuario creado.');
       }
       setForm(emptyForm);
       await loadUsers();

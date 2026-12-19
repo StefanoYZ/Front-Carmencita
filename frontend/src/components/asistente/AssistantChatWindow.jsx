@@ -14,6 +14,14 @@ const WELCOME_MESSAGE = {
   text: '¡Hola! ¿Quieres cotizar un envío, rastrear un paquete o hacer otra consulta?',
 };
 
+function suggestedReplies({ accion_sugerida: action, datos_extraidos: data }) {
+  if (action === 'aceptar_aviso_privacidad') return ['Acepto', 'Cancelar'];
+  if (action === 'cotizacion_completada') return ['Sí', 'No'];
+  if (action === 'pendiente_confirmacion' && data?._confirmado === false) return ['Confirmar', 'Modificar'];
+  if (action === 'elegir_metodo_pago') return ['En línea', 'En agencia'];
+  return [];
+}
+
 let _msgCounter = 1;
 function nextId() {
   return `msg-${Date.now()}-${_msgCounter++}`;
@@ -34,8 +42,8 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
   const latestWarningsRef = useRef([]);
   const lastPostedKeyRef = useRef('');
 
-  const addMessage = useCallback((role, text, type = null) => {
-    setMessages((prev) => [...prev, { id: nextId(), role, text, type }]);
+  const addMessage = useCallback((role, text, type = null, replies = []) => {
+    setMessages((prev) => [...prev, { id: nextId(), role, text, type, replies }]);
   }, []);
 
   // Publica un aviso de coherencia. El mensaje nuevo se resalta con un color más
@@ -133,7 +141,7 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
         response.accion_sugerida,
       );
       const type = response.intencion_detectada === 'reclamos' ? 'reclamos' : esExito ? 'success' : null;
-      addMessage('bot', response.respuesta, type);
+      addMessage('bot', response.respuesta, type, suggestedReplies(response));
       setBotState('success');
       setTimeout(() => setBotState('idle'), 2000);
 
@@ -235,7 +243,7 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
           </div>
 
           {/* Messages */}
-          <AssistantMessageList messages={messages} isThinking={isThinking} />
+          <AssistantMessageList messages={messages} isThinking={isThinking} onReply={sendMessage} />
 
           {/* Quick actions (only on first load) */}
           {showQuickActions && (

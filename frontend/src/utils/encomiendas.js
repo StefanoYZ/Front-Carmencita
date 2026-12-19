@@ -37,11 +37,13 @@ export const emptyEncomiendaForm = {
 };
 
 export const ESTADOS_ENCOMIENDA = [
+  'PRE_REGISTRADA',
   'REGISTRADA',
   'COTIZADA',
   'PAGO_CONFIRMADO',
   'BOLETA_EMITIDA',
   'EN_TRANSITO',
+  'EN_DESTINO',
   'ENTREGADA',
   'ANULADA',
 ];
@@ -92,12 +94,10 @@ export function getDimensions(encomienda) {
   return `${encomienda.largo_cm || '-'} x ${encomienda.ancho_cm || '-'} x ${encomienda.alto_cm || '-'} cm`;
 }
 
-// Estados en los que la encomienda ya NO se puede editar (a partir de transito).
-const NON_EDITABLE_STATES = new Set(['EN_TRANSITO', 'EN_RUTA', 'ENTREGADA', 'ANULADA']);
+const EDITABLE_STATES = new Set(['PRE_REGISTRADA', 'REGISTRADA', 'COTIZADA']);
 
-/** Solo se permite editar mientras la encomienda no haya pasado a transito o mas alla. */
 export function canEditEncomienda(estado) {
-  return !NON_EDITABLE_STATES.has(String(estado || '').trim().toUpperCase());
+  return EDITABLE_STATES.has(String(estado || '').trim().toUpperCase());
 }
 
 /** Ordena de mas reciente a mas antiguo (por fecha de creacion, luego id). */

@@ -25,8 +25,8 @@ export async function eliminarPreRegistroVencido(id) {
   return response.data;
 }
 
-export async function getEncomiendas() {
-  const response = await apiClient.get('/encomiendas');
+export async function getEncomiendas({ paraEntrega = false } = {}) {
+  const response = await apiClient.get(paraEntrega ? '/encomiendas/entregables' : '/encomiendas');
   return response.data;
 }
 

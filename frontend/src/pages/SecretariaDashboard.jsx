@@ -192,6 +192,7 @@ export function RegistroPresencial({ agencyId }) {
   const [reniecStatus, setReniecStatus] = useState({ remitente: null, destinatario: null });
   const [locationOptions, setLocationOptions] = useState([]);
   const [created, setCreated] = useState(null);
+  const savingShipment = useRef(false);
   const [successPayment, setSuccessPayment] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('yape');
   const [loading, setLoading] = useState(false);
@@ -257,6 +258,7 @@ export function RegistroPresencial({ agencyId }) {
 
   const handleContinue = async (event) => {
     event.preventDefault();
+    if (savingShipment.current) return;
     const validationErrors = validatePublicShipmentForm(form);
     if (Object.keys(validationErrors).length > 0) {
       setErrors({ ...validationErrors, general: 'Revisa los campos marcados antes de continuar.' });
@@ -264,20 +266,24 @@ export function RegistroPresencial({ agencyId }) {
     }
 
     try {
+      savingShipment.current = true;
       setLoading(true);
       setApiError('');
       const payload = buildPublicShipmentPayload(form);
       const canCreateInSelectedAgency = user?.roles?.some((role) => (
         ['ADMIN_GENERAL', 'AGENCY_ADMIN'].includes(String(role).toUpperCase())
       ));
-      const shipment = await createEncomienda(payload, canCreateInSelectedAgency ? agencyId : undefined);
-      await calcularCotizacion({ encomienda_id: shipment.id });
+      const shipment = created
+        ? await updateEncomienda(created.id, payload)
+        : await createEncomienda(payload, canCreateInSelectedAgency ? agencyId : undefined);
       setCreated(shipment);
+      await calcularCotizacion({ encomienda_id: shipment.id });
       setFlowStep('payment');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
       setApiError(getApiErrorMessage(error, 'No pudimos registrar la encomienda. Revisa los datos del envío.'));
     } finally {
+      savingShipment.current = false;
       setLoading(false);
     }
   };
@@ -299,7 +305,7 @@ export function RegistroPresencial({ agencyId }) {
           setFlowStep('form');
           setCreated(null);
           setSuccessPayment(null);
-          setForm({ ...emptyPublicShipmentForm, origen: 'Trujillo' });
+          setForm({ ...emptyPublicShipmentForm, origen: agencyOriginName || 'Trujillo' });
           setErrors({});
           setApiError('');
         }}
@@ -906,7 +912,7 @@ function EntregaEncomienda() {
   const [loading, setLoading] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const canDeliver = shipment && shipment.estado === 'EN_DESTINO';
+  const canDeliver = shipment && shipment.estado !== 'ENTREGADA';
 
   const handleSearch = async (event) => {
     event.preventDefault();
@@ -917,10 +923,8 @@ function EntregaEncomienda() {
       setError('');
       setMessage('');
       setShipment(null);
-      const data = await getEncomiendas();
-      // Solo paquetes que ya llegaron a destino pueden entregarse.
-      const enDestino = data.filter((item) => item.estado === 'EN_DESTINO');
-      const matches = enDestino.filter((item) => [
+      const available = await getEncomiendas({ paraEntrega: true });
+      const matches = available.filter((item) => [
         item.codigo_encomienda,
         item.remitente_nombre,
         item.remitente_numero_documento,
@@ -950,7 +954,7 @@ function EntregaEncomienda() {
   };
 
   const handleDeliver = async () => {
-    if (!shipment) return;
+    if (!canDeliver || loading) return;
     try {
       setLoading('entregar');
       setError('');
@@ -970,7 +974,7 @@ function EntregaEncomienda() {
       <section className="rounded-2xl border border-[#A3CF84]/70 bg-white p-5 shadow-[0_1px_2px_rgba(33,37,41,0.04),0_16px_38px_-18px_rgba(33,37,41,0.22)]">
         <form className="space-y-4" onSubmit={handleSearch}>
           <label className="block">
-            <span className="mb-1.5 block text-sm font-black text-[#3C5940]">Buscar paquete en destino</span>
+            <span className="mb-1.5 block text-sm font-black text-[#3C5940]">Buscar envío para entregar</span>
             <input
               className="min-h-11 w-full rounded-md border border-[#A3CF84] bg-white px-3 text-sm font-semibold text-[#212529] outline-none focus:border-[#28A745] focus:ring-2 focus:ring-[#A3CF84]"
               value={query}
@@ -978,7 +982,7 @@ function EntregaEncomienda() {
               placeholder="Código, DNI o nombre (remitente/destinatario)"
             />
           </label>
-          <Button type="submit" className="gap-2" disabled={loading === 'buscar'}>
+          <Button type="submit" className="gap-2" disabled={Boolean(loading)}>
             <Search className="h-4 w-4" />
             {loading === 'buscar' ? 'Buscando...' : 'Buscar'}
           </Button>
@@ -989,11 +993,11 @@ function EntregaEncomienda() {
         {searched && (
           <div className="mt-5 space-y-2">
             <p className="text-xs font-black uppercase tracking-wide text-[#3C5940]">
-              Resultados en destino ({results.length})
+              Envíos disponibles ({results.length})
             </p>
             {results.length === 0 && (
               <p className="rounded-md bg-[#F8F9FA] p-3 text-sm font-semibold text-[#6C757D]">
-                No hay paquetes en destino que coincidan con la búsqueda.
+                No encontramos envíos disponibles. Revisa los datos y confirma que el pago esté registrado.
               </p>
             )}
             {results.map((row) => (
@@ -1001,6 +1005,7 @@ function EntregaEncomienda() {
                 key={row.id}
                 type="button"
                 onClick={() => handleSelect(row)}
+                disabled={Boolean(loading)}
                 className={`block w-full rounded-lg border p-3 text-left transition ${
                   shipment?.id === row.id
                     ? 'border-[#28A745] bg-[#E4ECE2]'
@@ -1050,7 +1055,7 @@ function EntregaEncomienda() {
             )}
           </div>
         ) : (
-          <p className="mt-4 text-sm font-semibold text-[#6C757D]">Busca un paquete en destino y selecciónalo para registrar la entrega.</p>
+          <p className="mt-4 text-sm font-semibold text-[#6C757D]">Busca el envío y selecciónalo para registrar la entrega.</p>
         )}
       </section>
     </section>

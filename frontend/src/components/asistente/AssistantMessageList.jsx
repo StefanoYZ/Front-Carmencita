@@ -34,7 +34,7 @@ function ThinkingDots() {
   );
 }
 
-export default function AssistantMessageList({ messages, isThinking }) {
+export default function AssistantMessageList({ messages, isThinking, onReply }) {
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export default function AssistantMessageList({ messages, isThinking }) {
   }, [messages, isThinking]);
 
   return (
-    <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
+    <div role="log" aria-label="Conversación con CarmiBot" className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
       <AnimatePresence initial={false}>
         {messages.map((msg) => (
           <motion.div
@@ -72,6 +72,22 @@ export default function AssistantMessageList({ messages, isThinking }) {
               }`}
             >
               <BotText text={msg.text} />
+              {!isThinking && msg === messages.at(-1) && msg.replies?.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {msg.replies.map((reply, index) => (
+                    <button
+                      key={reply}
+                      type="button"
+                      onClick={() => onReply(reply)}
+                      className={`min-h-9 rounded-lg border border-brand-dark px-3 text-xs font-bold ${
+                        index === 0 ? 'bg-brand-dark text-white' : 'bg-white text-brand-dark'
+                      }`}
+                    >
+                      {reply}
+                    </button>
+                  ))}
+                </div>
+              )}
               {msg.type === 'reclamos' && (
                 <a href="/reclamos" className="mt-2 block font-bold text-[#1f4d2f] underline">
                   Abrir formulario de reclamos

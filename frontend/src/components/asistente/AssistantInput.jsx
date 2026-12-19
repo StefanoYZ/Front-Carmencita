@@ -8,6 +8,10 @@ export default function AssistantInput({ value, onChange, onSend, disabled = fal
   // Devuelve el foco al input cuando CarmiBot termina de responder, para que el
   // cliente pueda seguir escribiendo sin volver a hacer clic en la caja.
   useEffect(() => {
+    if (!value && textareaRef.current) textareaRef.current.style.height = 'auto';
+  }, [value]);
+
+  useEffect(() => {
     if (wasDisabledRef.current && !disabled) {
       textareaRef.current?.focus();
     }
@@ -44,7 +48,7 @@ export default function AssistantInput({ value, onChange, onSend, disabled = fal
         disabled={disabled}
         aria-label="Escribe tu mensaje para CarmiBot"
         placeholder="Escribe un mensaje"
-        className="flex-1 resize-none overflow-y-auto rounded-lg border border-[#A3CF84] bg-white px-3 py-2 text-sm font-semibold text-[#212529] outline-none transition placeholder:text-[#6C757D]/60 focus:border-[#28A745] focus:ring-2 focus:ring-[#A3CF84] disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-w-0 flex-1 resize-none overflow-y-auto rounded-lg border border-[#A3CF84] bg-white px-3 py-2 text-sm font-semibold text-[#212529] outline-none transition placeholder:text-[#6C757D]/60 focus:border-[#28A745] focus:ring-2 focus:ring-[#A3CF84] disabled:cursor-not-allowed disabled:opacity-60"
         style={{ maxHeight: '100px', minHeight: '38px' }}
       />
       <button

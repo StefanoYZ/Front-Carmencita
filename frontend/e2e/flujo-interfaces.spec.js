@@ -93,6 +93,40 @@ async function continuarYBloqueado(page, mensaje) {
   await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
 }
 
+test('secretaría conserva el código al corregir datos y reintentar la cotización', async ({ page }) => {
+  await stubInternalGet(page);
+  await loginAs(page, roleUsers.secretaria);
+  const writes = [];
+  const quotes = [];
+  await page.route(/\/api\/v1\/encomiendas(?:\/\d+)?$/, (route) => {
+    const request = route.request();
+    if (request.method() === 'GET') return route.fallback();
+    writes.push([request.method(), new URL(request.url()).pathname, request.postDataJSON().descripcion]);
+    return route.fulfill({ json: { id: 42, codigo_encomienda: 'V000000042' } });
+  });
+  await page.route('**/api/v1/cotizaciones/calcular', (route) => {
+    quotes.push(route.request().postDataJSON().encomienda_id);
+    return quotes.length === 1
+      ? route.fulfill({ status: 400, json: { detail: 'Vuelve a cotizar.' } })
+      : route.fulfill({ json: { total: 14.16 } });
+  });
+  await fillEnvelope(page);
+  const next = page.getByRole('button', { name: 'Continuar' });
+  await next.click();
+  await expect(page.getByText('Vuelve a cotizar.')).toBeVisible();
+  await next.click();
+  await page.getByRole('button', { name: /Editar datos del remitente/ }).click();
+  await page.getByLabel('Descripción').fill('Documentos corregidos');
+  await next.click();
+  await expect(page.getByText('Detalle de pago')).toBeVisible();
+  expect(writes).toEqual([
+    ['POST', '/api/v1/encomiendas', 'documentos qa'],
+    ['PUT', '/api/v1/encomiendas/42', 'documentos qa'],
+    ['PUT', '/api/v1/encomiendas/42', 'Documentos corregidos'],
+  ]);
+  expect(quotes).toEqual([42, 42, 42]);
+});
+
 for (const iface of INTERFACES) {
   test.describe(`Datos ilogicos bloqueados — interfaz ${iface.name}`, () => {
     test('peso 0 se bloquea', async ({ page }) => {

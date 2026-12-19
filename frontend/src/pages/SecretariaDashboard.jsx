@@ -224,6 +224,10 @@ export function RegistroPresencial({ agencyId }) {
     if (name === 'origen') originWasEdited.current = true;
     setForm((current) => {
       const next = { ...current, [name]: sanitizeShipmentField(name, value, current) };
+      if (name === 'remitente_tipo_documento') {
+        next.remitente_numero_documento = '';
+        next.remitente_nombre = '';
+      }
       if (name === 'tipo_contenido' && value === 'DOCUMENTOS') {
         next.largo_cm = '';
         next.ancho_cm = '';
@@ -1296,13 +1300,13 @@ async function handleReniecLookup(role, form, setForm, setErrors, setReniecStatu
   }
 
   const updatePerson = (client) => {
-    setForm((current) => ({
+    setForm((current) => current[typeField] === 'DNI' && current[documentField] === dni ? ({
       ...current,
       [`${role}_nombre`]: client.nombre || current[`${role}_nombre`],
       [`${role}_telefono`]: client.telefono || current[`${role}_telefono`],
       [`${role}_correo`]: client.correo || current[`${role}_correo`],
       [`${role}_direccion`]: client.direccion || current[`${role}_direccion`],
-    }));
+    }) : current);
     setErrors((current) => {
       const next = { ...current };
       delete next[`${role}_nombre`];

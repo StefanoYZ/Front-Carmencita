@@ -70,6 +70,7 @@ export function sanitizeShipmentField(name, value, form) {
   if (name.endsWith('_numero_documento')) {
     const prefix = name.replace('_numero_documento', '');
     const documentType = String(form?.[`${prefix}_tipo_documento`] || '').toUpperCase();
+    if (documentType === 'RUC') return sanitizeDigits(value, 11);
     return documentType === 'DNI' ? sanitizeDigits(value, 8) : String(value || '').trimStart();
   }
 
@@ -84,14 +85,15 @@ export function sanitizeShipmentField(name, value, form) {
   return value;
 }
 
-export function validateDocumentNumber(documentType, documentNumber, label = 'DNI') {
+export function validateDocumentNumber(documentType, documentNumber) {
   const type = String(documentType || '').toUpperCase();
   const value = String(documentNumber || '').trim();
 
   if (!value) return 'El documento es obligatorio.';
-  if (type !== 'DNI') return '';
-  if (!/^\d+$/.test(value)) return 'El DNI solo debe contener números.';
-  if (value.length !== 8) return 'El DNI debe tener 8 dígitos.';
+  if (type !== 'DNI' && type !== 'RUC') return '';
+  const length = type === 'RUC' ? 11 : 8;
+  if (!/^\d+$/.test(value)) return `El ${type} solo debe contener números.`;
+  if (value.length !== length) return `El ${type} debe tener ${length} dígitos.`;
   return '';
 }
 

@@ -156,10 +156,9 @@ function RegistrarEnvioPage() {
     setForm((current) => {
       const next = { ...current, [name]: sanitizeShipmentField(name, value, current) };
 
-      if (name.endsWith('_tipo_documento') && value === 'DNI') {
-        const prefix = name.replace('_tipo_documento', '');
-        const documentField = `${prefix}_numero_documento`;
-        next[documentField] = sanitizeShipmentField(documentField, next[documentField], next);
+      if (name === 'remitente_tipo_documento') {
+        next.remitente_numero_documento = '';
+        next.remitente_nombre = '';
       }
 
       if (name === 'tipo_contenido' && value === 'DOCUMENTOS') {
@@ -195,8 +194,9 @@ function RegistrarEnvioPage() {
     setApiError('');
   };
 
-  const updateNameFromReniec = (role, value) => {
-    setForm((current) => ({ ...current, [`${role}_nombre`]: value }));
+  const updateNameFromReniec = (role, dni, value) => {
+    setForm((current) => current[`${role}_tipo_documento`] === 'DNI' && current[`${role}_numero_documento`] === dni
+      ? { ...current, [`${role}_nombre`]: value } : current);
     setErrors((current) => {
       const next = { ...current };
       delete next[`${role}_nombre`];
@@ -234,7 +234,7 @@ function RegistrarEnvioPage() {
         return;
       }
 
-      updateNameFromReniec(role, nombre);
+      updateNameFromReniec(role, dni, nombre);
       setReniecStatus((current) => ({
         ...current,
         [role]: { tone: 'success', message: 'Nombre autocompletado.' },

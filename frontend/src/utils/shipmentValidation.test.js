@@ -29,6 +29,10 @@ describe('shipmentValidation', () => {
     expect(validateDocumentNumber('DNI', '12345678')).toBe('');
     expect(validateDocumentNumber('DNI', '1234567')).toContain('8');
     expect(validateDocumentNumber('DNI', '1234ABCD')).toContain('números');
+    expect(validateDocumentNumber('RUC', '20123456789')).toBe('');
+    expect(validateDocumentNumber('RUC', '2012345678')).toContain('11');
+    expect(validateDocumentNumber('RUC', '201234567890')).toContain('11');
+    expect(validateDocumentNumber('RUC', '2012345678X')).toContain('números');
   });
 
   it('valida telefono, correo y positivos', () => {

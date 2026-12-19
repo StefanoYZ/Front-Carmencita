@@ -38,6 +38,7 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
   const [isExpanded, setIsExpanded] = useState(false);
   // datos_acumulados persiste el estado del wizard entre turnos
   const [datosAcumulados, setDatosAcumulados] = useState(null);
+  const [expectedField, setExpectedField] = useState(null);
   const lastAlertIdRef = useRef(null);
   const latestWarningsRef = useRef([]);
   const lastPostedKeyRef = useRef('');
@@ -122,6 +123,7 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
         contexto_actual: { historial, datos_acumulados: datosAcumulados },
       });
       setSessionId(response.session_id);
+      setExpectedField(response.campo_esperado ?? null);
 
       // Actualizar datos acumulados del wizard
       if (
@@ -155,8 +157,8 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
           estado: 'PRE_REGISTRADA',
         };
         const summary = {
-          remitente_tipo_documento: 'DNI',
-          remitente_numero_documento: d.remitente_dni || '',
+          remitente_tipo_documento: d.remitente_ruc ? 'RUC' : 'DNI',
+          remitente_numero_documento: d.remitente_ruc || d.remitente_dni || '',
           remitente_nombre: d.remitente_nombre || '',
           remitente_telefono: d.remitente_telefono || '',
           remitente_correo: d.remitente_correo || '',
@@ -252,6 +254,8 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
 
           {/* Input */}
           <AssistantInput
+            field={expectedField}
+            onAction={handleQuickAction}
             value={input}
             onChange={setInput}
             onSend={() => sendMessage()}

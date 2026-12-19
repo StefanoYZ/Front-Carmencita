@@ -52,10 +52,9 @@ function EncomiendaEditar() {
     const { name, value } = event.target;
     setForm((current) => {
       const next = { ...current, [name]: sanitizeEncomiendaField(name, value, current) };
-      if (name.endsWith('_tipo_documento') && value === 'DNI') {
-        const prefix = name.replace('_tipo_documento', '');
-        const documentField = `${prefix}_numero_documento`;
-        next[documentField] = sanitizeEncomiendaField(documentField, next[documentField], next);
+      if (name === 'remitente_tipo_documento') {
+        next.remitente_numero_documento = '';
+        next.remitente_nombre = '';
       }
       return next;
     });

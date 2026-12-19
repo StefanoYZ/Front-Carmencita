@@ -22,6 +22,7 @@ function DocumentTypeSelect({ label, name, value, onChange, error }) {
         className="min-h-10 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-brand-black outline-none transition hover:border-brand-lime focus:border-brand-green focus:ring-2 focus:ring-brand-lime/50"
       >
         <option>DNI</option>
+        {name === 'remitente_tipo_documento' && <option>RUC</option>}
       </select>
       {error && <span className="mt-1 block text-xs font-semibold text-brand-dark">{error}</span>}
     </label>
@@ -59,6 +60,8 @@ function EncomiendaForm({
   codigoEncomienda = '',
 }) {
   const isEnvelope = form.tipo_contenido === 'DOCUMENTOS';
+  const latestForm = React.useRef(form);
+  React.useLayoutEffect(() => { latestForm.current = form; }, [form]);
   const [reniecStatus, setReniecStatus] = React.useState({
     remitente: null,
     destinatario: null,
@@ -109,6 +112,7 @@ function EncomiendaForm({
     const documentField = `${role}_numero_documento`;
     const nameField = `${role}_nombre`;
     const dni = form[documentField];
+    const stillCurrent = () => latestForm.current[typeField] === 'DNI' && latestForm.current[documentField] === dni;
 
     if (form[typeField] !== 'DNI' || !/^\d{8}$/.test(dni || '')) {
       return;
@@ -121,6 +125,7 @@ function EncomiendaForm({
       }));
       try {
         const localClient = normalizeLocalClient(await getClienteByDni(dni));
+        if (!stillCurrent()) return;
         if (localClient.nombre || localClient.telefono || localClient.correo || localClient.direccion) {
           updatePersonFromLocalClient(role, localClient);
           setReniecStatus((current) => ({
@@ -135,11 +140,13 @@ function EncomiendaForm({
         }
       }
 
+      if (!stillCurrent()) return;
       setReniecStatus((current) => ({
         ...current,
         [role]: { tone: 'info', message: 'Consultando RENIEC...' },
       }));
       const data = await consultarDni(dni);
+      if (!stillCurrent()) return;
       const nombre = extractNombreFromReniecResponse(data);
 
       if (!nombre) {
@@ -182,13 +189,13 @@ function EncomiendaForm({
               onChange={onChange}
               onBlur={() => handleReniecLookup('remitente')}
               inputMode="numeric"
-              maxLength={form.remitente_tipo_documento === 'DNI' ? 8 : undefined}
+              maxLength={form.remitente_tipo_documento === 'RUC' ? 11 : 8}
               error={errors.remitente_numero_documento}
               required
             />
-            <ReniecStatus status={reniecStatus.remitente} />
+            {form.remitente_tipo_documento === 'DNI' && <ReniecStatus status={reniecStatus.remitente} />}
           </div>
-          <Input label="Nombre completo" name="remitente_nombre" value={form.remitente_nombre} onChange={onChange} error={errors.remitente_nombre} required />
+          <Input label={form.remitente_tipo_documento === 'RUC' ? 'Nombre o razón social' : 'Nombre completo'} name="remitente_nombre" value={form.remitente_nombre} onChange={onChange} error={errors.remitente_nombre} required />
           <Input label="Dirección" name="remitente_direccion" value={form.remitente_direccion} onChange={onChange} error={errors.remitente_direccion} />
           <Input label="Teléfono" name="remitente_telefono" value={form.remitente_telefono} onChange={onChange} inputMode="numeric" maxLength={9} error={errors.remitente_telefono} />
           <Input label="Correo electrónico" name="remitente_correo" value={form.remitente_correo} onChange={onChange} type="email" error={errors.remitente_correo} />

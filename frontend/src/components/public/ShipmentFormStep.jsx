@@ -80,6 +80,7 @@ function SectionTitle({ icon: Icon, title }) {
 
 function PersonFields({ prefix, form, errors, onChange, onReniecLookup, reniecStatus, requiredDocument = false }) {
   const label = prefix === 'remitente' ? 'remitente' : 'destinatario';
+  const isRuc = form[`${prefix}_tipo_documento`] === 'RUC';
 
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -92,6 +93,7 @@ function PersonFields({ prefix, form, errors, onChange, onReniecLookup, reniecSt
         error={errors[`${prefix}_tipo_documento`]}
       >
         <option value="DNI">DNI</option>
+        {prefix === 'remitente' && <option value="RUC">RUC</option>}
       </Field>
 
       <div className="grid gap-1.5">
@@ -110,20 +112,20 @@ function PersonFields({ prefix, form, errors, onChange, onReniecLookup, reniecSt
           }}
           error={errors[`${prefix}_numero_documento`]}
           inputMode="numeric"
-          maxLength={form[`${prefix}_tipo_documento`] === 'DNI' ? 8 : undefined}
-          placeholder={form[`${prefix}_tipo_documento`] === 'DNI' ? '8 dígitos' : ''}
+          maxLength={isRuc ? 11 : 8}
+          placeholder={isRuc ? '11 dígitos' : '8 dígitos'}
         />
-        <ReniecMessage status={reniecStatus[prefix]} />
+        {!isRuc && <ReniecMessage status={reniecStatus[prefix]} />}
       </div>
 
       <Field
-        label="Nombre completo"
+        label={isRuc ? 'Nombre o razón social' : 'Nombre completo'}
         required
         name={`${prefix}_nombre`}
         value={form[`${prefix}_nombre`]}
         onChange={onChange}
         error={errors[`${prefix}_nombre`]}
-        placeholder={`Nombre del ${label}`}
+        placeholder={isRuc ? 'Como figura en el RUC' : `Nombre del ${label}`}
       />
 
       <Field

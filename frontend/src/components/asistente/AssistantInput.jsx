@@ -56,7 +56,7 @@ export default function AssistantInput({ field, value, onChange, onSend, onActio
       {alternative && (
         <div className="mb-1 flex flex-wrap items-center gap-x-3 text-xs font-bold text-brand-dark">
           {rule && <span id={hintId} className="mr-auto">{rule.label}: {value.length}/{rule.length}</span>}
-          {[alternative, 'Cancelar'].map((action) => (
+          {[alternative, 'Pausar', 'Cancelar'].map((action) => (
             <button key={action} type="button" disabled={disabled} className="min-h-8 underline"
               onClick={() => { setPasteError(''); onAction(action); }}>
               {action}

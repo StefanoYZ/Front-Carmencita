@@ -15,10 +15,17 @@ const WELCOME_MESSAGE = {
 };
 
 function suggestedReplies({ accion_sugerida: action, datos_extraidos: data }) {
+  if (action === 'menu') return ['Registrar envío', 'Cotizar', 'Rastrear'];
+  if (action === 'confirmar_cancelacion') return ['Continuar', 'Pausar', 'Confirmar cancelación'];
+  if (action === 'recuperar_ruta') return ['Usar esta ruta', 'Cancelar'];
+  if (action === 'pausado') return ['Continuar', 'Cancelar'];
+  if (action === 'interrupcion') return ['Continuar', 'Pausar', 'Cancelar'];
+  if (action === 'elegir_envio') return ['Seguir con el actual', 'Empezar otro'];
+  if (action === 'aclarar_destino') return [...(data?._opciones || []), ...(data?.destino ? ['Mantener destino'] : [])];
   if (action === 'aceptar_aviso_privacidad') return ['Acepto', 'Cancelar'];
   if (action === 'cotizacion_completada') return ['Sí', 'No'];
-  if (action === 'pendiente_confirmacion' && data?._confirmado === false) return ['Confirmar', 'Modificar'];
-  if (action === 'elegir_metodo_pago') return ['En línea', 'En agencia'];
+  if (action === 'pendiente_confirmacion' && data?._confirmado === false) return ['Confirmar', 'Modificar', 'Pausar', 'Cancelar'];
+  if (action === 'elegir_metodo_pago') return ['En línea', 'En agencia', 'Salir sin pagar'];
   return [];
 }
 
@@ -39,6 +46,8 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
   // datos_acumulados persiste el estado del wizard entre turnos
   const [datosAcumulados, setDatosAcumulados] = useState(null);
   const [expectedField, setExpectedField] = useState(null);
+  const lastRoute = useRef(null);
+  const historyStart = useRef(0);
   const lastAlertIdRef = useRef(null);
   const latestWarningsRef = useRef([]);
   const lastPostedKeyRef = useRef('');
@@ -106,12 +115,13 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
     if (!msg || isThinking) return;
     setInput('');
     setShowQuickActions(false);
-    addMessage('user', msg);
+    addMessage('user', msg.replace(/\b\d{8}\b/g, (dni) => `••••${dni.slice(-4)}`));
     setIsThinking(true);
     setBotState('thinking');
 
     try {
       const historial = messages
+        .slice(historyStart.current)
         .filter((m) => m.id !== 'welcome')
         .slice(-12)
         .map((m) => ({ rol: m.role === 'user' ? 'usuario' : 'asistente', texto: m.text }));
@@ -120,14 +130,25 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
         session_id: sessionId,
         mensaje: msg,
         canal: 'externo',
-        contexto_actual: { historial, datos_acumulados: datosAcumulados },
+        contexto_actual: { historial, datos_acumulados: datosAcumulados, ultima_ruta: lastRoute.current },
       });
       setSessionId(response.session_id);
       setExpectedField(response.campo_esperado ?? null);
+      const cancelled = response.accion_sugerida === 'preregistro_cancelado';
+      if (cancelled || response.datos_extraidos?._wizard) {
+        lastRoute.current = cancelled && datosAcumulados?.aviso_privacidad_aceptado && datosAcumulados.destino
+          ? { origen: datosAcumulados.origen || 'Trujillo', destino: datosAcumulados.destino }
+          : null;
+      }
+      if (cancelled || response.accion_sugerida === 'pago_aplazado'
+          || (datosAcumulados?._decision === 'nuevo' && response.accion_sugerida === 'aceptar_aviso_privacidad')) {
+        historyStart.current = messages.length + 1;
+      }
 
       // Actualizar datos acumulados del wizard
       if (
         response.accion_sugerida === 'preregistro_creado'
+        || response.accion_sugerida === 'pago_aplazado'
         || response.accion_sugerida === 'preregistro_cancelado'
         || response.accion_sugerida === 'cotizacion_cancelada'
         || response.accion_sugerida === 'recojo_cancelado'
@@ -143,7 +164,13 @@ export default function AssistantChatWindow({ isOpen, onClose, incomingAlert }) 
         response.accion_sugerida,
       );
       const type = response.intencion_detectada === 'reclamos' ? 'reclamos' : esExito ? 'success' : null;
-      addMessage('bot', response.respuesta, type, suggestedReplies(response));
+      const replies = suggestedReplies(response);
+      if (['iniciar_preregistro', 'iniciar_cotizacion', 'continuar_recojo'].includes(response.accion_sugerida)
+          && !/(_dni|_ruc|_telefono|nombre_sin_dni|razon_social)$/.test(response.campo_esperado || '')) {
+        replies.push('Pausar', 'Cancelar');
+      }
+      if (cancelled && lastRoute.current) replies.push('Retomar envío');
+      addMessage('bot', response.respuesta, type, replies);
       setBotState('success');
       setTimeout(() => setBotState('idle'), 2000);
 

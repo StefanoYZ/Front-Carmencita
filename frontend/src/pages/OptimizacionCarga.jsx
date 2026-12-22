@@ -14,6 +14,7 @@ import {
   PackageOpen,
   RefreshCw,
   Truck,
+  Wine,
   X,
 } from 'lucide-react';
 import PackingScene3D from '../components/optimization-poc/PackingScene3D.jsx';
@@ -44,6 +45,23 @@ function formatDimensions(item) {
   const width = item.ancho_cm ?? item.width;
   const height = item.alto_cm ?? item.height;
   return `${length} x ${width} x ${height} cm`;
+}
+
+function FragilityBadge({ value, showLabel = false }) {
+  const level = value?.toUpperCase();
+  const [Icon, color] = {
+    BAJA: [PackageCheck, 'text-brand-green'],
+    MEDIA: [AlertTriangle, 'text-orange-600'],
+    ALTA: [Wine, 'text-red-600'],
+  }[level] || [Box, 'text-slate-500'];
+  const label = `Fragilidad ${level?.toLowerCase() || 'sin dato'}`;
+  return (
+    <span role={showLabel ? undefined : 'img'} aria-label={showLabel ? undefined : label} title={showLabel ? undefined : label}
+      className={`inline-flex shrink-0 items-center gap-2 align-middle ${color}`}>
+      <Icon size={20} strokeWidth={2.25} aria-hidden="true" />
+      {showLabel && <span className="text-sm font-bold text-slate-800">{label}</span>}
+    </span>
+  );
 }
 
 export default function OptimizacionCarga() {
@@ -130,7 +148,6 @@ export default function OptimizacionCarga() {
       || placementCursor >= workflowEndCursor
       || (handoffPrompt && placementCursor >= orderedPlacements.length),
   );
-  const pendingCount = Math.max(workflowTotal - Math.min(placementCursor, workflowTotal), 0);
   const canShowHandoffPrompt = Boolean(
     handoffPrompt
       && simulation
@@ -400,7 +417,7 @@ export default function OptimizacionCarga() {
                   key={item.codigo}
                   aria-current={expected ? 'step' : undefined}
                   className={`rounded-xl border p-3 text-sm transition lg:min-h-[110px] ${
-                    expected ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-white'
+                    expected ? 'border-amber-400 bg-white ring-1 ring-amber-400' : 'border-slate-200 bg-white'
                   }`}
                 >
                   <div className="flex flex-wrap items-center gap-2">
@@ -410,9 +427,12 @@ export default function OptimizacionCarga() {
                     {simulation && !step && <strong className="text-xs text-red-700">Sin ubicación</strong>}
                   </div>
                   <p className="mt-1 text-xs font-bold text-slate-700">{item.destino} · Entrega {item.orden_entrega}</p>
-                  <p className="mt-1 text-xs text-slate-600">
-                    {item.requires_packing === false ? 'Sobre' : `${item.tipo_contenido || 'Paquete'} · Fragilidad ${item.fragilidad?.toLowerCase()}`}
-                  </p>
+                  <div className="my-1 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-600">
+                    {item.requires_packing === false ? 'Sobre' : <>
+                      <span>{item.tipo_contenido || 'Paquete'}</span>
+                      <FragilityBadge value={item.fragilidad || placement?.fragility} />
+                    </>}
+                  </div>
                   <p className="text-xs text-slate-600">{formatDimensions(item)} · {item.peso_kg} kg</p>
                 </div>
               );
@@ -461,13 +481,11 @@ export default function OptimizacionCarga() {
 
         <aside className="order-2 grid min-w-0 content-start gap-4 md:grid-cols-2 lg:col-span-2 xl:order-3 xl:col-span-1 xl:grid-cols-1">
           <ProgressPanel
-            truck={selectedTruck}
             total={workflowTotal}
             currentPlacement={currentPlacement}
             currentDocument={currentDocument}
             isDocumentReview={canReviewDocuments}
             documentReviewComplete={documentReviewComplete}
-            pendingCount={pendingCount}
             simulation={simulation}
             placementCursor={placementCursor}
             workflowEndCursor={workflowEndCursor}
@@ -553,7 +571,7 @@ export default function OptimizacionCarga() {
               <StepButton label="Anterior" icon={ChevronLeft} onClick={goToPreviousPlacement} disabled={!simulation || placementCursor <= 1} />
               <div className="order-first col-span-2 rounded-lg bg-[#E4ECE2] px-4 py-3 text-center text-sm font-black text-[#3C5940] md:order-none md:col-span-1">
                 {currentPlacement?.codigo || currentDocument?.codigo || STATUS_LABELS[status]} · {Math.min(placementCursor, workflowTotal)} / {workflowTotal}
-                {currentPlacement && <p className="text-xs font-semibold">{currentPlacement.destination} · {currentPlacement.peso_kg} kg · <LocationHint item={currentPlacement} truck={selectedTruck} /></p>}
+                {currentPlacement && <p className="text-xs font-semibold">{currentPlacement.destination} · {currentPlacement.peso_kg} kg <FragilityBadge value={currentPlacement.fragility} /></p>}
               </div>
               <StepButton label="Siguiente" icon={ChevronRight} onClick={goToNextPlacement} disabled={nextStepDisabled} primary />
             </div>
@@ -607,24 +625,12 @@ function HandoffPromptModal({ prompt, status, onCancel, onConfirm }) {
   );
 }
 
-function LocationHint({ item, truck }) {
-  const centerX = (item.x + item.width / 2) / truck.ancho_cm;
-  const centerZ = (item.z + item.depth / 2) / truck.largo_cm;
-  return [
-    centerX < 1 / 3 ? 'Derecha' : centerX > 2 / 3 ? 'Izquierda' : 'Centro',
-    centerZ < 1 / 3 ? 'Fondo' : centerZ > 2 / 3 ? 'Entrada' : 'Zona media',
-    item.y === 0 ? 'Piso' : `A ${item.y} cm del piso`,
-  ].join(' · ');
-}
-
 function ProgressPanel({
-  truck,
   total,
   currentPlacement,
   currentDocument,
   isDocumentReview,
   documentReviewComplete,
-  pendingCount,
   simulation,
   placementCursor,
   workflowEndCursor,
@@ -649,7 +655,7 @@ function ProgressPanel({
       </div>
       {!simulation ? (
         <p className="rounded-xl bg-brand-lime/15 p-4 text-sm leading-6 text-brand-dark">Elige un camión y pulsa <b>Ordenar</b> para ver dónde va cada paquete.</p>
-      ) : <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+      ) : <div className="rounded-xl border border-amber-400 bg-white p-4">
         <p className="text-xs font-black uppercase text-[#6C757D]">
           {currentDocument
             ? 'Sobre o documento actual'
@@ -660,25 +666,18 @@ function ProgressPanel({
         <p className="mt-2 text-2xl font-black text-[#212529]">
           {currentPlacement?.codigo || currentDocument?.codigo || (documentReviewComplete ? 'Completada' : 'Sin ubicación')}
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-3 text-xs font-bold text-[#3C5940]">
-          <span className="rounded bg-white px-2 py-2">
-            {currentDocument ? 'Control: QR' : `Secuencia: ${currentPlacement?.loading_sequence || '-'}`}
-          </span>
-          <span className="rounded bg-white px-2 py-2">Pendientes: {pendingCount}</span>
-        </div>
+        {currentDocument && <p className="mt-2 text-xs font-bold text-brand-dark">Control: QR</p>}
         <p className="mt-3 text-sm font-semibold text-[#6C757D]">
           {currentPlacement?.destination
             || currentDocument?.destino
             || ''}
         </p>
         {currentPlacement && (
-          <div className="mt-2 space-y-1 text-sm text-slate-700">
-            <p>{currentPlacement.peso_kg} kg · Fragilidad {currentPlacement.fragility?.toLowerCase()}</p>
-            <p>{formatDimensions(currentPlacement)}</p>
-            <p className="border-t border-amber-200 pt-2 text-xs">Desde la puerta, mirando hacia la cabina:</p>
-            <p className="font-bold text-amber-950">
-              <LocationHint item={currentPlacement} truck={truck} />
-            </p>
+          <div className="mt-2 text-sm text-slate-700">
+            <p>{currentPlacement.peso_kg} kg · {formatDimensions(currentPlacement)}</p>
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              <FragilityBadge value={currentPlacement.fragility} showLabel />
+            </div>
           </div>
         )}
       </div>}

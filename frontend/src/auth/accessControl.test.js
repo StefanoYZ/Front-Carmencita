@@ -36,7 +36,7 @@ describe('accessControl', () => {
     const staffAdmin = { agency_id: 12, roles: ['AGENCY_ADMIN'] };
     expect(getAgencyNavigation(staffAdmin, 13)).toEqual([]);
     expect(getAgencyNavigation(staffAdmin, 12).map((item) => item.label)).toEqual([
-      'Resumen', 'Encomiendas', 'Clientes', 'Reclamos', 'Usuarios internos',
+      'Resumen', 'Encomiendas', 'Reclamos', 'Usuarios internos',
     ]);
     expect(getAgencyNavigation({ roles: ['ADMIN_GENERAL'] }, 13)[0].path).toBe('/admin/agencias/13');
   });

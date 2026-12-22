@@ -12,12 +12,6 @@ export const adminNavigationItems = [
     roles: ['AGENCY_ADMIN'],
   },
   {
-    label: 'Clientes',
-    path: '/admin/clientes',
-    anyOf: [],
-    roles: ['ADMIN_GENERAL'],
-  },
-  {
     label: 'Lugares',
     path: '/admin/destinos',
     anyOf: [],
@@ -78,7 +72,6 @@ export function getAgencyNavigation(user, agencyId) {
   return [
     { label: 'Resumen', path: root },
     { label: 'Encomiendas', path: `${root}/encomiendas` },
-    { label: 'Clientes', path: `${root}/clientes` },
     { label: 'Reclamos', path: `${root}/reclamos` },
     { label: 'Usuarios internos', path: `${root}/usuarios` },
   ];

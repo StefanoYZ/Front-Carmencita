@@ -82,8 +82,7 @@ function getInitials(user) {
 }
 
 function SecretariaDashboard() {
-  const presentation = new URLSearchParams(window.location.search).get('vista') === 'mvp';
-  const [activeTab, setActiveTab] = useState(presentation ? 'entrega' : 'registro');
+  const [activeTab, setActiveTab] = useState('registro');
   const [agencyName, setAgencyName] = useState('');
   const { user, logout } = useAuth();
 
@@ -176,7 +175,7 @@ function SecretariaDashboard() {
         <main id="panel-secretaria" role="tabpanel" aria-labelledby={`tab-${activeTab}`} tabIndex={-1}>
           {activeTab === 'registro' && <RegistroPresencial agencyId={user?.agency_id} />}
           {activeTab === 'cobro' && <CobroAgencia />}
-          {activeTab === 'entrega' && <EntregaEncomienda agencyName={agencyName} presentation={presentation} />}
+          {activeTab === 'entrega' && <EntregaEncomienda agencyName={agencyName} />}
           {activeTab === 'lista' && <ListaEncomiendasRegistradas />}
           {activeTab === 'reclamos' && <Reclamos agencyId={user?.agency_id} agencyName="Mi agencia" caseBasePath="/secretaria/reclamos" />}
         </main>
@@ -919,25 +918,11 @@ const demoDeliveries = [
   destinatario_numero_documento, descripcion, peso_kg, estado: 'EN_DESTINO',
 }));
 
-function EntregaEncomienda({ agencyName, presentation }) {
-  const [available, setAvailable] = useState(() => Date.now() < demoEnd);
-  useEffect(() => {
-    if (!presentation || !available) return;
-    const title = document.title;
-    document.title = 'Presentación MVP | Entrega en Trujillo';
-    const timer = setTimeout(() => setAvailable(false), demoEnd - Date.now());
-    return () => { clearTimeout(timer); document.title = title; };
-  }, [available, presentation]);
-  if (presentation && !available) return <p>La presentación terminó. <a href="/secretaria">Volver al panel</a></p>;
-  if (presentation && !agencyName) return <p>Cargando agencia…</p>;
-  if (presentation && !/trujillo/i.test(agencyName)) return <p>Esta vista solo está disponible en Trujillo.</p>;
-  return <DeliveryPanel key={String(presentation)} demo={presentation} />;
-}
-
-function DeliveryPanel({ demo }) {
+function EntregaEncomienda({ agencyName }) {
   const { user } = useAuth();
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
+  const [pending, setPending] = useState([]);
+  const [filter, setFilter] = useState('');
   const [searched, setSearched] = useState(false);
   const [shipment, setShipment] = useState(null);
   const [receiverDocument, setReceiverDocument] = useState('');
@@ -945,25 +930,37 @@ function DeliveryPanel({ demo }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const canDeliver = shipment && shipment.estado !== 'ENTREGADA';
-  const [examples, setExamples] = useState(demoDeliveries);
+  const [examples, setExamples] = useState(() => Date.now() < demoEnd ? demoDeliveries : []);
+  const demo = shipment?.id < 0;
+  const localRows = /trujillo/i.test(agencyName) ? examples.filter((item) =>
+    !pending.some((row) => row.codigo_encomienda === item.codigo_encomienda)) : [];
+  const results = [...pending, ...localRows].filter((item) => !filter || [
+    item.codigo_encomienda, formatShipmentCode(item.codigo_encomienda),
+    item.remitente_nombre, item.remitente_numero_documento,
+    item.destinatario_nombre, item.destinatario_numero_documento,
+  ].filter(Boolean).some((value) => String(value).toLowerCase().includes(filter)));
 
   useEffect(() => {
-    if (demo) {
-      setResults(demoDeliveries);
-      setSearched(true);
-      return;
-    }
+    if (Date.now() >= demoEnd) return;
+    const timer = setTimeout(() => {
+      setExamples([]);
+      setShipment((row) => row?.id < 0 ? null : row);
+    }, demoEnd - Date.now());
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     let active = true;
     setLoading('buscar');
     getEncomiendas({ paraEntrega: true }).then((rows) => {
       if (!active) return;
-      setResults(rows);
+      setPending(rows);
       setSearched(true);
     }).catch((err) => {
       if (active) setError(getApiErrorMessage(err, 'No se pudieron cargar los pendientes. Pulsa Buscar para reintentar.'));
     }).finally(() => { if (active) setLoading(''); });
     return () => { active = false; };
-  }, [demo]);
+  }, []);
 
   const handleSearch = async (event) => {
     event.preventDefault();
@@ -974,18 +971,11 @@ function DeliveryPanel({ demo }) {
       setError('');
       setMessage('');
       setShipment(null);
-      const available = demo ? examples : await getEncomiendas({ paraEntrega: true });
-      const matches = available.filter((item) => [
-        item.codigo_encomienda,
-        item.remitente_nombre,
-        item.remitente_numero_documento,
-        item.destinatario_nombre,
-        item.destinatario_numero_documento,
-      ].filter(Boolean).some((value) => String(value).toLowerCase().includes(q)));
-      setResults(matches);
+      setPending(await getEncomiendas({ paraEntrega: true }));
+      setFilter(q);
       setSearched(true);
     } catch (searchError) {
-      setResults([]);
+      setSearched(false);
       setError(getApiErrorMessage(searchError, 'No se pudo buscar la encomienda.'));
     } finally {
       setLoading('');
@@ -998,7 +988,7 @@ function DeliveryPanel({ demo }) {
     setMessage('');
     setError('');
     try {
-      if (!demo) await iniciarEntregaServicio({ encomienda_id: row.id, usuario_correo: user?.username });
+      if (row.id > 0) await iniciarEntregaServicio({ encomienda_id: row.id, usuario_correo: user?.username });
     } catch {
       // El log de inicio de entrega es opcional; no debe bloquear la entrega.
     }
@@ -1012,7 +1002,7 @@ function DeliveryPanel({ demo }) {
       const result = demo ? { estado: 'ENTREGADA' } : await entregarEncomienda(shipment.id, { dni_receptor: receiverDocument });
       if (demo) setExamples((rows) => rows.filter((item) => item.id !== shipment.id));
       setShipment((current) => ({ ...current, estado: result.estado, fecha_entrega: result.fecha_entrega }));
-      setResults((current) => current.filter((item) => item.id !== shipment.id));
+      if (!demo) setPending((current) => current.filter((item) => item.id !== shipment.id));
       setMessage(demo ? '' : 'Entrega registrada.');
     } catch (deliverError) {
       setError(getApiErrorMessage(deliverError, 'No se pudo registrar la entrega.'));
@@ -1064,7 +1054,9 @@ function DeliveryPanel({ demo }) {
                     : 'border-[#A3CF84]/60 bg-[#F8F9FA] hover:border-[#28A745] hover:bg-[#E4ECE2]'
                 }`}
               >
-                <p className="font-black text-[#212529]">{formatShipmentCode(row.codigo_encomienda)}</p>
+                <p className="font-black text-[#212529]">{formatShipmentCode(row.codigo_encomienda)}
+                  {row.id < 0 && <span className="float-right text-xs font-semibold text-brand-dark">Presentación</span>}
+                </p>
                 <p className="mt-0.5 text-sm font-semibold text-[#6C757D]">
                   {row.remitente_nombre} → {row.destinatario_nombre}
                 </p>

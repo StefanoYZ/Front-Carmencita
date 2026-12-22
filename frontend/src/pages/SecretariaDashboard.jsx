@@ -175,7 +175,7 @@ function SecretariaDashboard() {
         <main id="panel-secretaria" role="tabpanel" aria-labelledby={`tab-${activeTab}`} tabIndex={-1}>
           {activeTab === 'registro' && <RegistroPresencial agencyId={user?.agency_id} />}
           {activeTab === 'cobro' && <CobroAgencia />}
-          {activeTab === 'entrega' && <EntregaEncomienda />}
+          {activeTab === 'entrega' && <EntregaEncomienda agencyName={agencyName} />}
           {activeTab === 'lista' && <ListaEncomiendasRegistradas />}
           {activeTab === 'reclamos' && <Reclamos agencyId={user?.agency_id} agencyName="Mi agencia" caseBasePath="/secretaria/reclamos" />}
         </main>
@@ -906,7 +906,36 @@ function AgencyCollectionStep({
   );
 }
 
-function EntregaEncomienda() {
+const demoEnd = Date.parse('2026-12-22T12:01:00-05:00');
+const demoDeliveries = [
+  ['Chiclayo', 'Eva Prado', 'Luis Ramos', 'Libros', 3],
+  ['Piura', 'Mario Ruiz', 'Ana Vidal', 'Ropa', 2.5],
+  ['Lima', 'Rosa Torres', 'José Luna', 'Repuestos', 5],
+  ['Chimbote', 'Juan Soto', 'Clara Paz', 'Calzado', 1.8],
+].map(([origen, remitente_nombre, destinatario_nombre, descripcion, peso_kg], i) => ({
+  id: `demo-${i}`, codigo_encomienda: `DEMO-TRU-00${i + 1}`,
+  origen, destino: 'Trujillo', remitente_nombre, destinatario_nombre,
+  destinatario_numero_documento: `0000000${i + 1}`, descripcion, peso_kg, estado: 'EN_DESTINO',
+}));
+
+function EntregaEncomienda({ agencyName }) {
+  const [demo, setDemo] = useState(false);
+  const [available, setAvailable] = useState(() => Date.now() < demoEnd);
+  useEffect(() => {
+    if (!available) return;
+    const timer = setTimeout(() => setAvailable(false), demoEnd - Date.now());
+    return () => clearTimeout(timer);
+  }, [available]);
+  const enabled = available && /trujillo/i.test(agencyName);
+  return <>
+    {enabled && <button type="button" className="mb-3 rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white" onClick={() => setDemo(!demo)}>
+      {demo ? 'Volver a envíos reales' : 'Ver 4 paquetes de demostración'}
+    </button>}
+    <DeliveryPanel key={enabled && demo ? 'demo' : 'live'} demo={enabled && demo} />
+  </>;
+}
+
+function DeliveryPanel({ demo }) {
   const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
@@ -917,17 +946,36 @@ function EntregaEncomienda() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const canDeliver = shipment && shipment.estado !== 'ENTREGADA';
+  const [examples, setExamples] = useState(demoDeliveries);
+
+  useEffect(() => {
+    if (demo) {
+      setResults(demoDeliveries);
+      setSearched(true);
+      return;
+    }
+    let active = true;
+    setLoading('buscar');
+    getEncomiendas({ paraEntrega: true }).then((rows) => {
+      if (!active) return;
+      setResults(rows);
+      setSearched(true);
+    }).catch((err) => {
+      if (active) setError(getApiErrorMessage(err, 'No se pudieron cargar los pendientes. Pulsa Buscar para reintentar.'));
+    }).finally(() => { if (active) setLoading(''); });
+    return () => { active = false; };
+  }, [demo]);
 
   const handleSearch = async (event) => {
     event.preventDefault();
     const q = query.trim().toLowerCase();
-    if (!q) return;
+    if (loading) return;
     try {
       setLoading('buscar');
       setError('');
       setMessage('');
       setShipment(null);
-      const available = await getEncomiendas({ paraEntrega: true });
+      const available = demo ? examples : await getEncomiendas({ paraEntrega: true });
       const matches = available.filter((item) => [
         item.codigo_encomienda,
         item.remitente_nombre,
@@ -951,7 +999,7 @@ function EntregaEncomienda() {
     setMessage('');
     setError('');
     try {
-      await iniciarEntregaServicio({ encomienda_id: row.id, usuario_correo: user?.username });
+      if (!demo) await iniciarEntregaServicio({ encomienda_id: row.id, usuario_correo: user?.username });
     } catch {
       // El log de inicio de entrega es opcional; no debe bloquear la entrega.
     }
@@ -962,10 +1010,11 @@ function EntregaEncomienda() {
     try {
       setLoading('entregar');
       setError('');
-      const result = await entregarEncomienda(shipment.id, { dni_receptor: receiverDocument });
+      const result = demo ? { estado: 'ENTREGADA' } : await entregarEncomienda(shipment.id, { dni_receptor: receiverDocument });
+      if (demo) setExamples((rows) => rows.filter((item) => item.id !== shipment.id));
       setShipment((current) => ({ ...current, estado: result.estado, fecha_entrega: result.fecha_entrega }));
       setResults((current) => current.filter((item) => item.id !== shipment.id));
-      setMessage('Entrega registrada.');
+      setMessage(demo ? 'Entrega simulada. No se guardó ningún cambio.' : 'Entrega registrada.');
     } catch (deliverError) {
       setError(getApiErrorMessage(deliverError, 'No se pudo registrar la entrega.'));
     } finally {
@@ -975,6 +1024,7 @@ function EntregaEncomienda() {
 
   return (
     <section className="grid gap-5 lg:grid-cols-[420px_minmax(0,1fr)]">
+      {demo && <p className="rounded-lg bg-brand-lime p-3 font-bold text-brand-dark lg:col-span-2">Demostración de Trujillo · Datos ficticios. Las entregas se reinician al salir.</p>}
       <section className="rounded-2xl border border-[#A3CF84]/70 bg-white p-5 shadow-[0_1px_2px_rgba(33,37,41,0.04),0_16px_38px_-18px_rgba(33,37,41,0.22)]">
         <form className="space-y-4" onSubmit={handleSearch}>
           <label className="block">
@@ -995,9 +1045,9 @@ function EntregaEncomienda() {
         {message && <div className="mt-4"><Alert tone="success">{message}</Alert></div>}
 
         {searched && (
-          <div className="mt-5 space-y-2">
+          <div className="mt-5 max-h-96 space-y-2 overflow-y-auto">
             <p className="text-xs font-black uppercase tracking-wide text-[#3C5940]">
-              Envíos disponibles ({results.length})
+              Paquetes pendientes de entrega ({results.length})
             </p>
             {results.length === 0 && (
               <p className="rounded-md bg-[#F8F9FA] p-3 text-sm font-semibold text-[#6C757D]">
@@ -1039,7 +1089,7 @@ function EntregaEncomienda() {
             <DetailLine label="Destinatario" value={shipment.destinatario_nombre} />
             <DetailLine label="Ruta" value={`${shipment.origen} - ${shipment.destino}`} />
             <DetailLine label="Contenido" value={`${shipment.descripcion} / ${shipment.peso_kg} kg`} />
-            {!canDeliver && <div className="lg:col-span-2"><Alert tone="success">Encomienda entregada.</Alert></div>}
+            {!canDeliver && <div className="lg:col-span-2"><Alert tone="success">{demo ? 'Entrega simulada.' : 'Encomienda entregada.'}</Alert></div>}
             {canDeliver && (
               <div className="space-y-3 lg:col-span-2">
                 <label className="block">
@@ -1053,7 +1103,7 @@ function EntregaEncomienda() {
                 </label>
                 <Button type="button" onClick={handleDeliver} disabled={loading === 'entregar'}>
                   <DeliveredIcon size={18} />
-                  {loading === 'entregar' ? 'Registrando...' : 'Entregado'}
+                  {loading === 'entregar' ? 'Registrando...' : demo ? 'Simular entrega' : 'Entregado'}
                 </Button>
               </div>
             )}

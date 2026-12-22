@@ -52,7 +52,7 @@ export function RegistroExitosoContent({
   const documentToken = currentPayment?.response?.document_token;
   const method = { yape: 'Yape', card: 'Tarjeta', qr: 'QR', pos: 'POS' }[currentPayment?.method];
   const paymentLabel = currentPayment?.response?.simulated
-    ? `${method || 'Pago'} de prueba. No hubo cobro.`
+    ? method === 'Yape' ? 'Yape de prueba' : `${method || 'Pago'} de prueba. No hubo cobro.`
     : method ? `${method}: pago aprobado` : 'Pendiente en agencia';
 
   useEffect(() => {

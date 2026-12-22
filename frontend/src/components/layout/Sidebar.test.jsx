@@ -33,7 +33,9 @@ describe('iconos de navegación del sidebar', () => {
       Array.from(icon.classList).find((className) => className.startsWith('lucide-'))
     ));
 
-    expect(icons).toHaveLength(5);
-    expect(new Set(icons).size).toBe(5);
+    expect(navigation.querySelector('a[href$="/clientes"]')).toBeNull();
+    expect(icons).toHaveLength(4);
+    expect(icons).not.toContain(undefined);
+    expect(new Set(icons).size).toBe(icons.length);
   });
 });

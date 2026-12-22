@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { ArrowLeft, ChevronDown, History, Paperclip, PencilLine, UserRound } from 'lucide-react';
 import { hasRole } from '../auth/accessControl.js';
 import Alert from '../components/common/Alert.jsx';
 import Button from '../components/common/Button.jsx';
@@ -43,7 +44,21 @@ const HISTORY_STATUS_STYLES = {
   NO_PROCEDE: 'border-l-rose-500 bg-rose-50/70',
   CERRADO: 'border-l-slate-500 bg-slate-100',
 };
-function ReclamoDetalle({ agencyIdOverride }) {
+function CaseSection({ icon: Icon, title, count, children }) {
+  return (
+    <details className="group rounded-xl border border-gray-200 bg-white">
+      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-brand-dark hover:bg-brand-surface focus-visible:outline-brand-dark">
+        <Icon size={17} aria-hidden="true" />
+        {title}
+        {count != null && <span className="rounded-full bg-brand-lime/30 px-2 text-xs">{count}</span>}
+        <ChevronDown size={17} className="ml-auto group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="border-t border-gray-100 p-4">{children}</div>
+    </details>
+  );
+}
+
+function ReclamoDetalle({ agencyIdOverride, modal = false, onUpdated }) {
   const { claimId, agencyId: routeAgencyId } = useParams();
   const agencyId = routeAgencyId || agencyIdOverride;
   const { user } = useAuth();
@@ -85,6 +100,7 @@ function ReclamoDetalle({ agencyIdOverride }) {
       setNextStatus('');
       setCustomerVisible(false);
       setMessage('Actividad añadida al historial.');
+      onUpdated?.();
       await loadDetail();
     } catch (saveError) {
       setError(getApiErrorMessage(saveError, 'No se pudo guardar la actualización.'));
@@ -154,51 +170,83 @@ function ReclamoDetalle({ agencyIdOverride }) {
 
   if (!agencyId) return <Navigate to="/login" replace />;
   if (loading) return <Loader label="Cargando reclamo…" />;
-  if (!detail) return <Alert tone="error">{error || 'Reclamo no encontrado.'}</Alert>;
-  const { claim, events, attachments } = detail;
   const backPath = hasRole(user, ['SECRETARIA'])
     ? '/secretaria/reclamos'
     : `/admin/agencias/${agencyId}/reclamos`;
+  const back = <Link to={backPath} replace className="inline-flex items-center gap-2 py-1 text-sm font-bold text-brand-dark hover:underline"><ArrowLeft size={16} />Volver a reclamos</Link>;
+  if (!detail) return <>{!modal && back}<Alert tone="error">{error || 'Reclamo no encontrado.'}</Alert></>;
+  const { claim, events, attachments, shipment } = detail;
+  const category = { DANO: 'Daño', PERDIDA: 'Pérdida', FALTANTE: 'Faltante', RETRASO: 'Retraso', ENTREGA: 'Entrega', COBRO: 'Cobro', ATENCION: 'Atención', OTRO: 'Otro' }[claim.category] || claim.category;
   const nextOptions = (NEXT_STATUSES[claim.status] || []).filter((status) => (
     canResolve || !['NO_PROCEDE', 'CERRADO', 'RESUELTO', 'PAGO_POR_VERIFICAR', 'PROPUESTA_ENVIADA'].includes(status)
   ));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-wider text-brand-green">Caso {claim.case_code}</p><h2 className="page-title">Detalle del reclamo</h2><p className="page-subtitle">Encomienda {detail.shipment.shipment_code} · Atención operativa</p></div><Link to={backPath} className="font-bold text-brand-green underline">Volver a reclamos</Link></div>
+    <div className="mx-auto max-w-4xl space-y-3 [overflow-wrap:anywhere]">
+      {!modal && back}
       {error && <Alert tone="error">{error}</Alert>}{message && <Alert tone="success">{message}</Alert>}
-      <div className="grid gap-5">
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-black">Solicitud</h3><StatusBadge value={claim.status} /></div>
-          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-brand-gray">Encomienda</dt><dd className="font-bold">{detail.shipment.shipment_code} · {detail.shipment.origin} → {detail.shipment.destination}</dd></div><div><dt className="text-brand-gray">Persona</dt><dd className="font-bold">{claim.claimant_name} · {claim.claimant_role === 'REMITENTE' ? 'Remitente' : 'Destinatario'}</dd></div><div><dt className="text-brand-gray">Motivo</dt><dd className="font-bold">{claim.category}</dd></div><div><dt className="text-brand-gray">Canal</dt><dd className="font-bold">{claim.source}</dd></div><div><dt className="text-brand-gray">Contacto</dt><dd className="font-bold">{claim.contact_phone || claim.contact_email || 'No registrado'}</dd></div></dl>
-          <div className="mt-4 rounded-xl bg-brand-surface p-4"><p className="whitespace-pre-wrap text-sm leading-6">{claim.description}</p>{claim.requested_solution && <p className="mt-3 text-sm"><strong>Solicita:</strong> {claim.requested_solution}</p>}</div>
+      <section className={modal ? 'pb-1' : 'rounded-2xl bg-white p-5 shadow-sm'}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold tracking-wide text-brand-gray">{claim.case_code}</p>
+            <h3 className="text-xl font-black">{category}</h3>
+          </div>
+          <StatusBadge value={claim.status} />
+        </div>
+        <div className="my-3 grid gap-3 rounded-xl bg-brand-surface p-3 text-sm sm:grid-cols-2">
+          <div><p className="text-xs text-brand-gray">Solicitante</p><strong>{claim.claimant_name}</strong></div>
+          <div><p className="text-xs text-brand-gray">Encomienda · {shipment.shipment_code}</p><strong>{shipment.origin} → {shipment.destination}</strong></div>
+        </div>
+        <div className="grid gap-3 text-sm leading-5">
+          <div>
+            <h3 className="font-black">Solicitud</h3>
+            <p className="whitespace-pre-wrap">{claim.description}</p>
+            {claim.requested_solution && <p><strong>Solicita:</strong> {claim.requested_solution}</p>}
+          </div>
+          {claim.resolution_text && <div className="rounded-xl border-l-4 border-brand-green bg-brand-lime/15 px-4 py-3 text-brand-dark">
+            <h3 className="font-black">Solución</h3>
+            <p className="whitespace-pre-wrap">{claim.resolution_text}</p>
+            {claim.resolution_type === 'MONETARIA' && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-brand-dark/10 pt-2">
+              <span>{claim.payment_method || 'Pago'}{claim.payment_reference && ` · Ref. ${claim.payment_reference}`}</span>
+              <strong className="text-base tabular-nums">S/ {claim.resolution_amount?.toFixed(2)}</strong>
+            </div>}
+          </div>}
+        </div>
+      </section>
+      <CaseSection icon={UserRound} title="Contacto y responsables">
+          <p className="text-sm">{claim.claimant_role === 'REMITENTE' ? 'Remitente' : 'Destinatario'} · {claim.contact_phone || claim.contact_email || 'Sin contacto'} · Canal: {claim.source}</p>
           {(claim.resolution_recorded_by_name || claim.resolved_by_name || claim.payment_verified_by_name) && <div className="mt-3 grid gap-1 text-xs text-brand-gray"><p>Solución ingresada por: <strong className="text-brand-dark">{claim.resolution_recorded_by_name || '—'}</strong></p><p>Resolución confirmada por: <strong className="text-brand-dark">{claim.resolved_by_name || '—'}</strong></p>{claim.payment_verified_by_name && <p>Pago verificado por: <strong className="text-brand-dark">{claim.payment_verified_by_name}</strong></p>}</div>}
-        </Card>
-      </div>
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-black">Historial de atención</h3><span className="rounded-full bg-brand-lime/30 px-3 py-1 text-xs font-bold text-brand-green">{events.length} {events.length === 1 ? 'actualización' : 'actualizaciones'}</span></div>
-        <ol className="mt-4 space-y-3">{events.map((event) => {
+      </CaseSection>
+      <CaseSection icon={History} title="Historial de atención" count={events.length}>
+        {!events.length && <p className="text-sm">Todavía no hay actualizaciones.</p>}
+        <ol className="space-y-2">{[...events].sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at)).map((event) => {
           const eventStatus = event.to_status || event.event_type;
           const style = HISTORY_STATUS_STYLES[eventStatus] || 'border-l-brand-green bg-brand-surface';
-          const label = event.to_status ? STATUS_LABELS[event.to_status] || event.to_status : event.event_type;
-          return <li key={event.id} className={`rounded-xl border border-gray-100 border-l-4 p-4 shadow-sm ${style}`}>
+          const label = STATUS_LABELS[eventStatus] || eventStatus;
+          return <li key={event.id} className={`rounded-lg border-l-2 p-3 ${style}`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1"><span className="inline-flex rounded-full bg-white/80 px-2.5 py-1 text-xs font-black text-brand-dark ring-1 ring-black/5">{label}</span><p className="mt-2 whitespace-pre-wrap text-sm leading-5 text-brand-dark">{event.note}</p><p className="mt-2 text-xs text-brand-gray">Responsable: {event.actor_name || 'Sistema'} · {new Date(event.created_at).toLocaleString('es-PE')}</p></div>
               <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${event.visible_to_customer ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}`}>{event.visible_to_customer ? 'Visible al cliente' : 'Interno'}</span>
             </div>
           </li>;
         })}</ol>
-        <form className="mt-5 grid gap-3 border-t pt-4" onSubmit={addNote}><h4 className="font-bold">Añadir actualización</h4><textarea className="rounded-xl border p-3" rows={3} value={note} onChange={(event) => setNote(event.target.value)} required placeholder="Describe qué hiciste o qué acordaste con el cliente." /><div className="flex flex-wrap items-center gap-3"><select className="min-h-10 rounded-xl border px-3" value={nextStatus} onChange={(event) => setNextStatus(event.target.value)}><option value="">Sin cambiar estado</option>{nextOptions.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}</select><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={customerVisible} onChange={(event) => setCustomerVisible(event.target.checked)} />Visible para el cliente</label><Button type="submit" disabled={busy}>Guardar actualización</Button></div></form>
-      </Card>
-      <Card>
-        <h3 className="text-lg font-black">Evidencias</h3>
+      </CaseSection>
+      {attachments.length > 0 && <CaseSection icon={Paperclip} title="Evidencias" count={attachments.length}>
         {attachments.length ? <ul className="mt-3 space-y-2">{attachments.map((attachment) => <li key={attachment.id} className="flex items-center justify-between gap-3 rounded-lg bg-brand-surface p-3 text-sm"><span>{attachment.file_name} · {attachment.attachment_kind} · {Math.ceil(attachment.file_size / 1024)} KB</span><button type="button" className="font-bold text-brand-green underline" onClick={() => void openAttachment(attachment)}>Abrir</button></li>)}</ul> : <p className="mt-2 text-sm text-brand-gray">Aún no se adjuntaron imágenes.</p>}
-      </Card>
-      {claim.resolution_text && <Card>
-        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-black">Solución registrada</h3><StatusBadge value={claim.status} /></div>
-        <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{claim.resolution_text}</p>
-        {claim.resolution_type === 'MONETARIA' && <p className="mt-3 rounded-lg bg-brand-surface p-3 text-sm">Monto: <strong>S/ {claim.resolution_amount?.toFixed(2)}</strong> · Medio: <strong>{claim.payment_method || '—'}</strong>{claim.payment_reference && <> · Referencia: <strong>{claim.payment_reference}</strong></>}</p>}
-      </Card>}
+      </CaseSection>}
+      <CaseSection icon={PencilLine} title="Añadir actualización">
+        <form className="grid gap-3" onSubmit={addNote}>
+          <textarea aria-label="Actualización" className="min-w-0 rounded-xl border p-3" rows={2} value={note} onChange={(event) => setNote(event.target.value)} required placeholder="Describe qué hiciste o qué acordaste con el cliente." />
+          <div className="flex flex-wrap items-center gap-3">
+            <select aria-label="Nuevo estado" className="min-h-10 max-w-full rounded-xl border px-3" value={nextStatus} onChange={(event) => setNextStatus(event.target.value)}>
+              <option value="">Sin cambiar estado</option>
+              {nextOptions.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
+            </select>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={customerVisible} onChange={(event) => setCustomerVisible(event.target.checked)} />Visible para el cliente</label>
+            <Button type="submit" disabled={busy || !note.trim()}>Guardar actualización</Button>
+          </div>
+        </form>
+      </CaseSection>
       {canResolve && !['RESUELTO', 'NO_PROCEDE', 'CERRADO', 'PAGO_POR_VERIFICAR'].includes(claim.status) && <Card>
         <h3 className="text-lg font-black">Registrar solución</h3>
         <p className="mt-1 text-sm text-brand-gray">Si devuelves dinero o pagas una compensación, el administrador debe verificar el comprobante antes de cerrar el caso.</p>

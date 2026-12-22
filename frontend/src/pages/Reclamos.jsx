@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import ReclamoDetalle from './ReclamoDetalle.jsx';
 import { ClipboardList, Plus, Search, CircleCheckBig, WalletCards, X } from 'lucide-react';
 import Alert from '../components/common/Alert.jsx';
 import Button from '../components/common/Button.jsx';
@@ -37,7 +38,44 @@ function normalizeShipmentCode(value) {
   return String(value || '').trim().replace(/\s+/g, '').toUpperCase();
 }
 
+function CaseModal({ children, onDismiss }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    const overflow = document.body.style.overflow;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    document.body.style.overflow = 'hidden';
+    return () => {
+      dialog.close();
+      document.body.style.overflow = overflow;
+      trigger?.focus({ preventScroll: true });
+    };
+  }, []);
+
+  return (
+    <dialog ref={ref} aria-labelledby="case-title"
+      onCancel={(event) => { event.preventDefault(); onDismiss(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onDismiss(); }}
+      className="m-auto w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-2xl bg-white p-0 text-brand-black shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm">
+      <div className="flex max-h-[88dvh] flex-col">
+        <header className="flex items-center justify-between border-b px-5 py-3">
+          <h2 id="case-title" className="font-black text-brand-dark">Detalle del reclamo</h2>
+          <button type="button" aria-label="Cerrar y volver a reclamos" onClick={onDismiss}
+            className="rounded-full bg-brand-surface p-2 text-brand-dark hover:bg-brand-lime/30">
+            <X size={18} />
+          </button>
+        </header>
+        <div className="overflow-y-auto overscroll-contain p-4 sm:p-5">{children}</div>
+      </div>
+    </dialog>
+  );
+}
+
 function Reclamos({ agencyId, agencyName = 'Agencia', caseBasePath }) {
+  const { claimId } = useParams();
+  const navigate = useNavigate();
+  const { state } = useLocation();
   const { user } = useAuth();
   const [claims, setClaims] = useState([]);
   const [notice, setNotice] = useState(null);
@@ -187,7 +225,7 @@ function Reclamos({ agencyId, agencyName = 'Agencia', caseBasePath }) {
     { header: 'Motivo', accessor: 'category', cell: (row) => CATEGORIES.find(([key]) => key === row.category)?.[1] || row.category },
     { header: 'Canal', accessor: 'source', cell: (row) => ({ WEB: 'Web', PRESENCIAL: 'Presencial', TELEFONO: 'Teléfono' }[row.source] || row.source) },
     { header: 'Estado', accessor: 'status', cell: (row) => <StatusBadge value={row.status} /> },
-    { header: '', accessor: 'actions', cell: (row) => <Link className="font-bold text-brand-green underline" to={`${caseBasePath || `/admin/agencias/${agencyId}/reclamos`}/${row.id}`}>Ver caso</Link> },
+    { header: '', accessor: 'actions', cell: (row) => <Link className="font-bold text-brand-dark underline" state={{ fromInbox: true }} to={`${caseBasePath || `/admin/agencias/${agencyId}/reclamos`}/${row.id}`}>Ver caso</Link> },
   ];
 
   useEffect(() => () => {
@@ -260,6 +298,11 @@ function Reclamos({ agencyId, agencyName = 'Agencia', caseBasePath }) {
         </div>
         <div className="mt-5">{loading ? <Loader label="Cargando casos…" /> : <DataTable columns={columns} data={visibleClaims} emptyMessage="No hay casos que coincidan con estos filtros." caption={`Reclamos de ${agencyName}`} headerClassName="border-b border-brand-green/15 bg-gradient-to-r from-[#edf7e9] via-[#f8fbf6] to-[#edf7e9]" />}</div>
       </Card>
+      {caseBasePath && claimId && (
+        <CaseModal onDismiss={() => state?.fromInbox ? navigate(-1) : navigate(caseBasePath, { replace: true })}>
+          <ReclamoDetalle key={claimId} agencyIdOverride={agencyId} modal onUpdated={loadClaims} />
+        </CaseModal>
+      )}
     </div>
   );
 }

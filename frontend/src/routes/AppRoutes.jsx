@@ -29,7 +29,6 @@ import RegistrarEnvioPage from '../pages/public/RegistrarEnvioPage.jsx';
 import ReclamosPublicPage from '../pages/public/ReclamosPublicPage.jsx';
 import RegistroExitosoPage from '../pages/public/RegistroExitosoPage.jsx';
 import ReclamoDetalle from '../pages/ReclamoDetalle.jsx';
-import Reclamos from '../pages/Reclamos.jsx';
 import TrackingPublicPage from '../pages/public/TrackingPublicPage.jsx';
 
 function LegacyRedirect({ to }) {
@@ -54,14 +53,6 @@ function MyAgencyRedirect() {
   return <Navigate to={user?.agency_id ? `/admin/agencias/${user.agency_id}` : getRoleHomePath(user)} replace />;
 }
 
-function SecretaryClaimsPage({ detail = false }) {
-  const { user } = useAuth();
-  if (!user?.agency_id) return <Navigate to="/login" replace />;
-  return detail
-    ? <ReclamoDetalle agencyIdOverride={user.agency_id} />
-    : <Reclamos agencyId={user.agency_id} agencyName="Mi agencia" caseBasePath="/secretaria/reclamos" />;
-}
-
 function AppRoutes() {
   return (
     <Routes>
@@ -71,12 +62,13 @@ function AppRoutes() {
         path="/secretaria"
         element={
           <ProtectedRoute roles={['SECRETARIA']} strict>
-            <SecretariaDashboard />
+            <Outlet />
           </ProtectedRoute>
         }
-      />
-      <Route path="/secretaria/reclamos" element={<ProtectedRoute roles={['SECRETARIA']} strict><SecretaryClaimsPage /></ProtectedRoute>} />
-      <Route path="/secretaria/reclamos/:claimId" element={<ProtectedRoute roles={['SECRETARIA']} strict><SecretaryClaimsPage detail /></ProtectedRoute>} />
+      >
+        <Route index element={<SecretariaDashboard />} />
+        <Route path="reclamos/:claimId?" element={<SecretariaDashboard />} />
+      </Route>
 
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePublicPage />} />

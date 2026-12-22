@@ -54,6 +54,7 @@ import { formatDateTime } from '../utils/formatDate.js';
 import { sortEncomiendasByRecent } from '../utils/encomiendas.js';
 import { formatCurrency } from '../utils/formatCurrency.js';
 import Reclamos from './Reclamos.jsx';
+import { Navigate, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { getPublicClaimAgencies } from '../services/reclamosService.js';
 
 const tabs = [
@@ -82,7 +83,10 @@ function getInitials(user) {
 }
 
 function SecretariaDashboard() {
-  const [activeTab, setActiveTab] = useState('registro');
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const claimsRoute = useMatch('/secretaria/reclamos/:claimId?');
+  const activeTab = claimsRoute ? 'reclamos' : tabs.find(({ id }) => id !== 'reclamos' && id === state?.tab)?.id || 'registro';
   const [agencyName, setAgencyName] = useState('');
   const { user, logout } = useAuth();
 
@@ -102,6 +106,7 @@ function SecretariaDashboard() {
     return () => { active = false; };
   }, [user?.agency_id]);
 
+  if (claimsRoute && !user?.agency_id) return <Navigate to="/login" replace />;
   return (
     <div className="min-h-screen bg-[radial-gradient(120%_120%_at_0%_0%,#FFFFFF_0%,#F8F9FA_45%,#EFF3ED_100%)] px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
@@ -163,7 +168,9 @@ function SecretariaDashboard() {
                     ? 'bg-gradient-to-b from-brand-green to-[#1f8f3a] text-white shadow-[0_8px_18px_-6px_rgba(40,167,69,0.5)]'
                     : 'text-brand-gray hover:bg-brand-surface hover:text-brand-dark'
                 }`}
-                onClick={() => setActiveTab(id)}
+                onClick={() => id === 'reclamos'
+                  ? navigate('/secretaria/reclamos')
+                  : navigate('/secretaria', { state: { tab: id }, replace: !claimsRoute })}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{label}</span>
@@ -177,7 +184,7 @@ function SecretariaDashboard() {
           {activeTab === 'cobro' && <CobroAgencia />}
           {activeTab === 'entrega' && <EntregaEncomienda agencyName={agencyName} />}
           {activeTab === 'lista' && <ListaEncomiendasRegistradas />}
-          {activeTab === 'reclamos' && <Reclamos agencyId={user?.agency_id} agencyName="Mi agencia" caseBasePath="/secretaria/reclamos" />}
+          {claimsRoute && <Reclamos agencyId={user.agency_id} agencyName="Mi agencia" caseBasePath="/secretaria/reclamos" />}
         </main>
       </div>
     </div>

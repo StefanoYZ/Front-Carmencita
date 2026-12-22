@@ -82,7 +82,8 @@ function getInitials(user) {
 }
 
 function SecretariaDashboard() {
-  const [activeTab, setActiveTab] = useState('registro');
+  const presentation = new URLSearchParams(window.location.search).get('vista') === 'mvp';
+  const [activeTab, setActiveTab] = useState(presentation ? 'entrega' : 'registro');
   const [agencyName, setAgencyName] = useState('');
   const { user, logout } = useAuth();
 
@@ -175,7 +176,7 @@ function SecretariaDashboard() {
         <main id="panel-secretaria" role="tabpanel" aria-labelledby={`tab-${activeTab}`} tabIndex={-1}>
           {activeTab === 'registro' && <RegistroPresencial agencyId={user?.agency_id} />}
           {activeTab === 'cobro' && <CobroAgencia />}
-          {activeTab === 'entrega' && <EntregaEncomienda agencyName={agencyName} />}
+          {activeTab === 'entrega' && <EntregaEncomienda agencyName={agencyName} presentation={presentation} />}
           {activeTab === 'lista' && <ListaEncomiendasRegistradas />}
           {activeTab === 'reclamos' && <Reclamos agencyId={user?.agency_id} agencyName="Mi agencia" caseBasePath="/secretaria/reclamos" />}
         </main>
@@ -908,31 +909,29 @@ function AgencyCollectionStep({
 
 const demoEnd = Date.parse('2026-12-22T12:01:00-05:00');
 const demoDeliveries = [
-  ['Chiclayo', 'Eva Prado', 'Luis Ramos', 'Libros', 3],
-  ['Piura', 'Mario Ruiz', 'Ana Vidal', 'Ropa', 2.5],
-  ['Lima', 'Rosa Torres', 'José Luna', 'Repuestos', 5],
-  ['Chimbote', 'Juan Soto', 'Clara Paz', 'Calzado', 1.8],
-].map(([origen, remitente_nombre, destinatario_nombre, descripcion, peso_kg], i) => ({
-  id: `demo-${i}`, codigo_encomienda: `DEMO-TRU-00${i + 1}`,
+  ['1000000917', 'Chiclayo', 'EVA LUCÍA PRADO RÍOS', 'LUIS ALBERTO RAMOS SOLÍS', '74518236', 'Libros', 3],
+  ['7000000914', 'Piura', 'MARIO ANDRÉS RUIZ VEGA', 'ANA MARÍA VIDAL ROJAS', '46835271', 'Ropa', 2.5],
+  ['6000000911', 'Lima', 'ROSA ELENA TORRES LEÓN', 'JOSÉ MIGUEL LUNA REYES', '70563148', 'Repuestos', 5],
+  ['5000000908', 'Chimbote', 'JUAN CARLOS SOTO DÍAZ', 'CLARA ISABEL PAZ VERA', '48291637', 'Calzado', 1.8],
+].map(([codigo_encomienda, origen, remitente_nombre, destinatario_nombre, destinatario_numero_documento, descripcion, peso_kg], i) => ({
+  id: -(i + 1), codigo_encomienda,
   origen, destino: 'Trujillo', remitente_nombre, destinatario_nombre,
-  destinatario_numero_documento: `0000000${i + 1}`, descripcion, peso_kg, estado: 'EN_DESTINO',
+  destinatario_numero_documento, descripcion, peso_kg, estado: 'EN_DESTINO',
 }));
 
-function EntregaEncomienda({ agencyName }) {
-  const [demo, setDemo] = useState(false);
+function EntregaEncomienda({ agencyName, presentation }) {
   const [available, setAvailable] = useState(() => Date.now() < demoEnd);
   useEffect(() => {
-    if (!available) return;
+    if (!presentation || !available) return;
+    const title = document.title;
+    document.title = 'Presentación MVP | Entrega en Trujillo';
     const timer = setTimeout(() => setAvailable(false), demoEnd - Date.now());
-    return () => clearTimeout(timer);
-  }, [available]);
-  const enabled = available && /trujillo/i.test(agencyName);
-  return <>
-    {enabled && <button type="button" className="mb-3 rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white" onClick={() => setDemo(!demo)}>
-      {demo ? 'Volver a envíos reales' : 'Ver 4 paquetes de demostración'}
-    </button>}
-    <DeliveryPanel key={enabled && demo ? 'demo' : 'live'} demo={enabled && demo} />
-  </>;
+    return () => { clearTimeout(timer); document.title = title; };
+  }, [available, presentation]);
+  if (presentation && !available) return <p>La presentación terminó. <a href="/secretaria">Volver al panel</a></p>;
+  if (presentation && !agencyName) return <p>Cargando agencia…</p>;
+  if (presentation && !/trujillo/i.test(agencyName)) return <p>Esta vista solo está disponible en Trujillo.</p>;
+  return <DeliveryPanel key={String(presentation)} demo={presentation} />;
 }
 
 function DeliveryPanel({ demo }) {
@@ -1014,7 +1013,7 @@ function DeliveryPanel({ demo }) {
       if (demo) setExamples((rows) => rows.filter((item) => item.id !== shipment.id));
       setShipment((current) => ({ ...current, estado: result.estado, fecha_entrega: result.fecha_entrega }));
       setResults((current) => current.filter((item) => item.id !== shipment.id));
-      setMessage(demo ? 'Entrega simulada. No se guardó ningún cambio.' : 'Entrega registrada.');
+      setMessage(demo ? '' : 'Entrega registrada.');
     } catch (deliverError) {
       setError(getApiErrorMessage(deliverError, 'No se pudo registrar la entrega.'));
     } finally {
@@ -1024,7 +1023,6 @@ function DeliveryPanel({ demo }) {
 
   return (
     <section className="grid gap-5 lg:grid-cols-[420px_minmax(0,1fr)]">
-      {demo && <p className="rounded-lg bg-brand-lime p-3 font-bold text-brand-dark lg:col-span-2">Demostración de Trujillo · Datos ficticios. Las entregas se reinician al salir.</p>}
       <section className="rounded-2xl border border-[#A3CF84]/70 bg-white p-5 shadow-[0_1px_2px_rgba(33,37,41,0.04),0_16px_38px_-18px_rgba(33,37,41,0.22)]">
         <form className="space-y-4" onSubmit={handleSearch}>
           <label className="block">
@@ -1089,7 +1087,7 @@ function DeliveryPanel({ demo }) {
             <DetailLine label="Destinatario" value={shipment.destinatario_nombre} />
             <DetailLine label="Ruta" value={`${shipment.origen} - ${shipment.destino}`} />
             <DetailLine label="Contenido" value={`${shipment.descripcion} / ${shipment.peso_kg} kg`} />
-            {!canDeliver && <div className="lg:col-span-2"><Alert tone="success">{demo ? 'Entrega simulada.' : 'Encomienda entregada.'}</Alert></div>}
+            {!canDeliver && <div className="lg:col-span-2"><Alert tone="success">{demo ? 'Entrega completada en esta vista.' : 'Encomienda entregada.'}</Alert></div>}
             {canDeliver && (
               <div className="space-y-3 lg:col-span-2">
                 <label className="block">
@@ -1103,7 +1101,7 @@ function DeliveryPanel({ demo }) {
                 </label>
                 <Button type="button" onClick={handleDeliver} disabled={loading === 'entregar'}>
                   <DeliveredIcon size={18} />
-                  {loading === 'entregar' ? 'Registrando...' : demo ? 'Simular entrega' : 'Entregado'}
+                  {loading === 'entregar' ? 'Registrando...' : 'Entregado'}
                 </Button>
               </div>
             )}

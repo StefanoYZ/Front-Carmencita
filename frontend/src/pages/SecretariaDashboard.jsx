@@ -908,10 +908,10 @@ function AgencyCollectionStep({
 
 const demoEnd = Date.parse('2026-12-22T12:01:00-05:00');
 const demoDeliveries = [
-  ['1000000917', 'Chiclayo', 'EVA LUCÍA PRADO RÍOS', 'LUIS ALBERTO RAMOS SOLÍS', '74518236', 'Libros', 3],
-  ['7000000914', 'Piura', 'MARIO ANDRÉS RUIZ VEGA', 'ANA MARÍA VIDAL ROJAS', '46835271', 'Ropa', 2.5],
-  ['6000000911', 'Lima', 'ROSA ELENA TORRES LEÓN', 'JOSÉ MIGUEL LUNA REYES', '70563148', 'Repuestos', 5],
-  ['5000000908', 'Chimbote', 'JUAN CARLOS SOTO DÍAZ', 'CLARA ISABEL PAZ VERA', '48291637', 'Calzado', 1.8],
+  ['1000000917', 'Chiclayo', 'MILAGROS DEL PILAR SÁNCHEZ CHÁVEZ', 'DIEGO ALONSO CARRANZA FLORES', '74518236', 'Libros', 3],
+  ['7000000914', 'Piura', 'JORGE LUIS VÍLCHEZ BENITES', 'KARINA ELIZABETH CÓRDOVA SILVA', '46835271', 'Ropa', 2.5],
+  ['6000000911', 'Lima', 'ANDREA VALERIA HUAMÁN CASTILLO', 'RENATO JAVIER MENDOZA PAREDES', '70563148', 'Repuestos', 5],
+  ['5000000908', 'Chimbote', 'CÉSAR AUGUSTO SALDAÑA CRUZ', 'LUCÍA FERNANDA ESPINOZA NÚÑEZ', '48291637', 'Calzado', 1.8],
 ].map(([codigo_encomienda, origen, remitente_nombre, destinatario_nombre, destinatario_numero_documento, descripcion, peso_kg], i) => ({
   id: -(i + 1), codigo_encomienda,
   origen, destino: 'Trujillo', remitente_nombre, destinatario_nombre,
